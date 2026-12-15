@@ -2,7 +2,13 @@
 
 [Overview](../README.md) · [Research and limits](RESEARCH.md) · [MIT license](../LICENSE)
 
-## Release identity
+## SGR Evolution Lab · branch import
+
+The [coach skill](../skills/sgr-evolution-lab/SKILL.md) and [full lab](../lab/README.en.md) come from the same owner's standalone SGR Evolution Lab, revision `bb3dbd4adeb0472b2b79a059d4be2061c7ac60db`. The branch keeps the skill and tests in the collection directories and groups the guides, examples and code in `lab/`. See [SGR sources and evidence](../lab/docs/results.md).
+
+The imported material (`skills/sgr-evolution-lab/`, `lab/`, `tests/test_sgr_*.py`, `tests/evolution-lab/`) did not include a license grant. The MIT grant described below is for the original Schatztruhe release. This import adds no license grant for SGR.
+
+## Native Operator Interaction · release identity
 
 - Collection: **Schatztruhe**, a treasure chest of tools for working with agents.
 - Intended repository: [Hanukashats/Schatztruhe](https://github.com/Hanukashats/Schatztruhe).

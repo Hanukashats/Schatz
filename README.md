@@ -2,13 +2,33 @@
 
 **A treasure chest of tools for working with agents.**
 
-Schatztruhe is a collection of portable agent skills, examples, and supporting references. Start with one tool, inspect how it works, and copy only what you need. This initial collection contains **one featured skill**: N-O-I — Native Operator Interaction.
+Choose a skill by the question you need to answer. Each folder under `skills/` can be used on its own.
 
-[Русский](README.ru.md) · [Install](docs/INSTALL.md) · [Research](docs/RESEARCH.md) · [Provenance](docs/PROVENANCE.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+[Русский](README.ru.md) · [Download this branch](https://github.com/Hanukashats/Schatztruhe/archive/refs/heads/sgr-evolution-lab.zip) · [Changelog](CHANGELOG.md)
+
+| Question | Skill | Start here |
+|---|---|---|
+| Did an instruction edit improve decisions without the JSON hint? | [SGR Evolution Lab](skills/sgr-evolution-lab/SKILL.md) | [Walkthrough](lab/README.en.md) · [Install](lab/docs/connect.md) |
+| How do I explain a result and its limits to a person? | [N-O-I — Native Operator Interaction](skills/native-operator-interaction/SKILL.md) | [Example](skills/native-operator-interaction/assets/interactive-report.html) · [Install](docs/INSTALL.md) |
+
+## SGR Evolution Lab · 1.1.0
+
+A note says “retry”, but the ledger says nothing about the first attempt. Would your agent try again? Use the [task card](skills/sgr-evolution-lab/references/task-card.md) to define what counts as evidence. Test one sentence on new cases, then check whether the agent still gets them right in a one-line answer.
+
+For the coaching skill, copy `skills/sgr-evolution-lab/` including `references/`. For the full lab, extract the branch ZIP and open [lab/demo.html](lab/demo.html) offline, or run these two simulations from the collection root with Python 3.10+:
+
+```bash
+python3 -IB lab/try_lab.py --task retry
+python3 -IB lab/try_lab.py --task retry --scenario schema-only
+```
+
+Both simulations score 4/4 with a schema. Without it, one scores 4/4 and the other 2/4. The examples demonstrate the evaluation procedure; no model improvement has been measured. [Method](lab/docs/method.md) · [Results and sources](lab/docs/results.md) · [Hermes](lab/docs/hermes.md)
+
+## N-O-I — Native Operator Interaction
 
 > **0.2.0 · Initial experimental public release.** This package makes no claim of proven superiority. End-to-end client compatibility is **unknown / untested**; benefits to human understanding, decision quality, or speed are **untested**. Static package checks do not establish those outcomes.
 
-[Repository](https://github.com/Hanukashats/Schatztruhe) · [Download v0.2.0](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
+[Download N-O-I v0.2.0](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 
 **One file to open. Three levels of detail. Your decision stays yours.**
 
@@ -17,7 +37,7 @@ Schatztruhe is a collection of portable agent skills, examples, and supporting r
 | Outcome and limits | Native diagrams and optional controls | Sources, checks and unknowns |
 | Read first | Explore when useful | Verify before relying |
 
-## Featured tool: N-O-I — Native Operator Interaction
+### What the skill does
 
 Understand what an agent did, what the evidence supports, and what to do next. This skill guides answer-first explanations, small causal diagrams, bounded analogies, and optional offline HTML reports. It leaves operational authority with the user and their client.
 
@@ -32,7 +52,7 @@ Understand what an agent did, what the evidence supports, and what to do next. T
 
 A simple question still gets a simple text answer. HTML, animation, analogy, and quizzes are optional. The skill explains observable actions and concise rationale, not hidden model reasoning.
 
-## Try the example
+### Try the N-O-I example
 
 Open [the interactive report](skills/native-operator-interaction/assets/interactive-report.html) from an extracted local copy. GitHub may display its source instead of rendering the page.
 
@@ -40,7 +60,7 @@ The example is in Russian and uses **fictional data only**. It includes a result
 
 The file uses HTML, CSS, SVG, and a small inline script. It has no library dependencies, remote fonts, remote scripts, or build step. The essential explanation has a static baseline. These are artifact properties, not accessibility or browser-compatibility certification.
 
-## Install one skill
+### Install N-O-I
 
 1. Download the source or skill archive from the [v0.2.0 release page](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0).
 2. Inspect the files, including active HTML, before loading them.
@@ -61,7 +81,7 @@ See [installation, verification, and rollback](docs/INSTALL.md) for vendor refer
 
 For a report, explicitly request one offline HTML file and supply only information you are permitted to include. A local file does not automatically render inline in a chat client.
 
-## Inside the collection
+### Inside N-O-I
 
 | Location | Purpose |
 |---|---|
@@ -72,9 +92,9 @@ For a report, explicitly request one offline HTML file and supply only informati
 | [Provenance](docs/PROVENANCE.md) | Authorship, reuse boundaries, and licensing |
 | [Static checks](tests/test_package.py) | Metadata, local links, package boundaries, and HTML structure |
 
-Run the dependency-free static checks from the extracted collection root with Python 3.9 or newer: `python3 -B -m unittest discover -s tests -v`. They do not execute the HTML or test an agent client.
+Run the static checks on a clean copy with `python3 -IB -m unittest discover -s tests -p test_package.py` (Python 3.9+). For both skills, run `python3 -IB -m unittest discover -s tests` on Linux with Python 3.10+. The separate [Hermes integration check](lab/docs/hermes.md) is optional.
 
-## Evidence before claims
+### Evidence before claims
 
 The skill draws on visual explanation, explorable documents, human–AI interaction guidance, and accessibility standards. These are design heuristics and scoped research findings—not proof that their combination improves learning or decisions. Human comprehension, comparative effectiveness, full accessibility conformance, and cross-client operation remain unvalidated.
 
@@ -82,6 +102,6 @@ Conceptual influences are credited in [research](docs/RESEARCH.md). No third-par
 
 ## License and contribution scope
 
-The collection is licensed under [MIT](LICENSE), copyright 2026 Schatztruhe contributors. The [skill-local license](skills/native-operator-interaction/LICENSE) preserves the grant when the skill folder is copied on its own. Keep the copyright and permission notice with copies or substantial portions.
+The original Schatztruhe release, including N-O-I, is licensed under [MIT](LICENSE), copyright 2026 Schatztruhe contributors. Keep the [skill-local license](skills/native-operator-interaction/LICENSE) with copies. The SGR material was imported without a license grant; see [scope and provenance](docs/PROVENANCE.md).
 
 Useful contributions include reproducible defects, clearer explanations, and bounded compatibility results. Keep evidence sanitized, identify the exact version and environment, and separate observed behavior from proposed benefits. A report or example never authorizes installation, deployment, publication, or background operations.

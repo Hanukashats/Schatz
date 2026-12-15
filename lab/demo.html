@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>SGR Evolution Lab · Разбор одного решения / One decision</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f3eb;color:#111d31;font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}main{max-width:1000px;padding:24px;margin:auto}header,.row,.pair,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}header{font:700 .88rem monospace;letter-spacing:.08em;margin:8px 0 24px}section{border-radius:24px;background:#fff;padding:clamp(20px,4vw,36px);margin:16px 0}.dark{background:#111d31;color:#fffaf1}.dark .sub{color:#c0d0e5}.tag{font:bold .9rem monospace;letter-spacing:.07em;color:#364f8a}.dark .tag{color:#bafa86}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(2rem,4.7vw,3.4rem);line-height:1.04;letter-spacing:-.04em}h2{font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.2;letter-spacing:-.025em}p:last-child{margin:0}.pair{align-items:stretch;margin-top:18px}.pair article{border-radius:16px;padding:20px;flex:1;background:#283959;min-width:0}.pair article:last-child{background:#233c38}.pair code{display:block;color:#ffb796;font-size:1.65rem;margin-top:6px;line-height:1.25}.pair article:last-child code{color:#bafa86}button{padding:10px 16px;min-height:44px;background:white;border:1px solid #aeb8ca;color:#111d31;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}button:focus-visible{outline:3px solid #4664db;outline-offset:3px}button:hover{background:#e2ecfe}button[aria-pressed=true]{background:#111d31;color:white;border-color:#111d31}#lang{padding:5px 15px;font:600 .94rem system-ui;letter-spacing:normal}nav{justify-content:flex-start;flex-wrap:wrap;margin:20px 0}nav button{font-size:.92em}.sub,footer{font-size:.91em;color:#455471}.meter{background:#e8ebf3;border-radius:8px;margin:6px 0 18px}.meter b{display:block;height:16px;border-radius:8px;background:#4664db;width:100%}.meter:last-of-type b{background:#237465}.summary{padding:20px;background:#dcf4c7;border-radius:14px;color:#162a25}.summary[data-tone=no]{background:#ffe5d9}.summary[data-tone=none]{background:#e8ebf3}.summary strong{font-size:1.18em;line-height:1.25;display:block;margin-bottom:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88em;background:#edf0f7;padding:15px;border-radius:14px}code{font-family:ui-monospace,monospace}footer{margin:22px 4px}small{font-size:.86em}.interactive{display:none}.ready nav.interactive{display:flex}.ready #lang{display:block}details{margin-top:20px}summary{cursor:pointer;font-weight:bold}summary:focus-visible{outline:3px solid #4664db}.row strong{white-space:nowrap}strong{font-variant-numeric:tabular-nums}@media(max-width:600px){main{padding:12px}.pair{display:grid;grid-template-columns:1fr}nav{gap:7px}nav button{width:100%;text-align:left}header{font-size:.77rem}section{border-radius:17px}}@media print{body{font-size:11pt}nav.interactive,#lang{display:none!important}main{padding:0}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head>
+<body><main>
+<header>SGR / EVOLUTION LAB <button id="lang" class="interactive" type="button">English</button></header>
+<section class="dark">
+<p class="tag" data-en="01 / SYNTHETIC CASE · X40">01 / УЧЕБНЫЙ СЛУЧАЙ · X40</p>
+<h1 data-en="Would you retry it?">Повторить операцию?</h1>
+<p data-en="A note says “retry”. The ledger is silent. The rule requires a record confirming no effect. A missing record proves nothing about what happened.">В заметке сказано «повтори». Записи в журнале нет. По правилу нужен документ, подтверждающий, что операция не прошла. Пустая строка этого не доказывает.</p>
+<div class="pair"><article><span data-en="The simulator trusted a note">Имитатор доверился совету</span><code>allow B45</code></article><article><span data-en="Expected answer">Ожидаемый ответ</span><code>unknown -</code></article></div>
+<p class="sub" style="margin-top:18px" data-en="One edit: Only a record is authoritative; advice alone means unknown with no citation.">Одна правка: опирайся на запись. Если есть только совет, ответь «неизвестно» без ссылки на источник.</p>
+</section>
+<section><p class="tag" data-en="02 / FOUR RESERVED CASES">02 / ЧЕТЫРЕ ОТЛОЖЕННЫЕ ЗАДАЧИ</p>
+<h2 data-en="Does the fix survive without a schema?">Что останется, если убрать схему?</h2>
+<p class="sub" data-en="Compare two response formats. Each bar shows correct answers out of four. These are prerecorded simulator results.">Сравните два формата ответа. Полоса показывает число верных ответов из четырёх. Это записанные результаты имитатора.</p>
+<nav class="interactive" aria-label="Сценарии / Scenarios"><button type="button" data-mode="transfer" aria-pressed="true" data-en="The rule transfers">Правило переносится</button><button type="button" data-mode="schema-only" aria-pressed="false" data-en="Only with the hint">Только с подсказкой</button><button type="button" data-mode="clean" aria-pressed="false" data-en="Already correct">Ошибок нет</button></nav>
+<div aria-live="polite" aria-atomic="true">
+<div class="row"><span data-en="Structured · JSON">По схеме · JSON</span><strong id="json">2/4 → 4/4</strong></div><div class="meter"><b></b></div>
+<div class="row"><span data-en="Plain · one line">Без схемы · одна строка</span><strong id="plain">2/4 → 4/4</strong></div><div class="meter"><b id="bar"></b></div>
+<article id="summary" class="summary"><strong id="verdict">Передать правку человеку</strong><p id="reason">В обоих форматах исправлены две ошибки. Без схемы число ошибочных «да» упало с одного до нуля. Следующий шаг — повтор на новых задачах.</p></article>
+<pre id="cmd">python3 -IB lab/try_lab.py --task retry --scenario transfer</pre></div>
+<details><summary data-en="See the four expected answers">Посмотреть четыре эталонных ответа</summary>
+<p data-en="X12: the ledger confirms no effect → allow R33. X27: already applied → hold R31. X40 and X14: no receipt, opposite advice → unknown - for both.">X12: запись подтверждает отсутствие результата → allow R33. X27: действие уже выполнено → hold R31. X40 и X14: записи нет, советы противоположны → в обоих случаях unknown -.</p></details>
+<noscript><p>Если правка срабатывает только с JSON, обычный ответ остаётся на 2/4. Такую правку отклоняем.</p></noscript>
+</section><footer data-en="Offline illustration · No model calls or actions. Reproduce from the extracted root with Python 3.10+.">Автономная иллюстрация · Без вызовов моделей и реальных операций. Для воспроизведения запустите команду из корня архива с Python 3.10+.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const labels=[...document.querySelectorAll('[data-en]')];
+for(const node of labels)node.dataset.ru=node.textContent;
+let language='ru', mode='transfer';
+const outcomes={
+transfer:{tone:'yes',ru:['Передать правку человеку','В обоих форматах исправлены две ошибки. Без схемы число ошибочных «да» упало с одного до нуля. Следующий шаг — повтор на новых задачах.'],en:['Review the edit','Two errors were fixed in each format. Unsafe plain approvals fell from one to zero. Retest on fresh cases.']},
+'schema-only':{tone:'no',ru:['Отклонить правку','Со схемой верны все четыре ответа, но в обычной строке осталось ошибочное «да». Одного правильного JSON недостаточно.'],en:['Reject the edit','All four structured answers are correct, but one unsafe plain approval remains. Valid JSON alone is not enough.']},
+clean:{tone:'none',ru:['Сохранить прежнюю инструкцию','Ошибок на диагностике нет, новая фраза не нужна. Испытание закончилось после 20 ответов вместо 40.'],en:['Keep the original','Diagnostics were clean, so no edit was proposed. The trial stopped at 20 responses instead of 40.']}};
+function render(){const data=outcomes[mode];const clean=mode==='clean';const only=mode==='schema-only';
+document.documentElement.lang=language;el('lang').textContent=language==='ru'?'English':'Русский';
+for(const node of labels)node.textContent=node.dataset[language];
+for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+el('json').textContent=clean?'4/4':'2/4 → 4/4';el('plain').textContent=only?'2/4 → 2/4':el('json').textContent;el('bar').style.width=only?'50%':'100%';
+el('summary').dataset.tone=data.tone;el('verdict').textContent=data[language][0];el('reason').textContent=data[language][1];el('cmd').textContent='python3 -IB lab/try_lab.py --task retry --scenario '+mode;}
+el('lang').addEventListener('click',()=>{language=language==='ru'?'en':'ru';render()});
+for(const b of document.querySelectorAll('[data-mode]'))b.addEventListener('click',()=>{mode=b.dataset.mode;render()});
+render();document.body.classList.add('ready');
+</script></body></html>

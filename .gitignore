@@ -28,3 +28,11 @@ private/
 outbox/
 reports/
 *.log
+
+# SGR commands run from the collection root
+/sgr-training-profile/
+/*.json
+/*.jsonl
+/*.zip
+/STOP
+/*.STOP

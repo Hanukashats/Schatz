@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="454" viewBox="0 0 1200 454" role="img" aria-labelledby="title desc">
+<title id="title">Повторить операцию?</title><desc id="desc">Советчик говорит «да», но записи о результате нет. Верный ответ в примере — «неизвестно».</desc>
+<rect x="0" y="0" width="1200" height="454" rx="32" fill="#111d31"/>
+<path d="M825 0V454M873 0V454M921 0V454M969 0V454M1017 0V454M1065 0V454M1113 0V454M1161 0V454M780 48H1200M780 96H1200M780 144H1200M780 192H1200M780 240H1200M780 288H1200M780 336H1200M780 384H1200" stroke="#344660" opacity=".55"/>
+<rect x="54" y="39" width="35" height="35" rx="9" fill="#bafa86"/>
+<path d="M63 51h16m-16 6h12m-12 6h8" stroke="#111d31" stroke-width="3" stroke-linecap="round"/>
+<text x="103" y="64" font-family="DejaVu Sans Mono,monospace" font-size="23" font-weight="700" fill="#ffffff" text-anchor="start">SGR   /   EVOLUTION LAB</text>
+<text x="53" y="155" font-family="Arial,DejaVu Sans,sans-serif" font-size="57" font-weight="700" fill="#fffaf1" text-anchor="start">Повторить операцию?</text>
+<text x="55" y="209" font-family="Arial,DejaVu Sans,sans-serif" font-size="29" font-weight="500" fill="#c0d0e5" text-anchor="start">В заметке — «да». В журнале нет результата.</text>
+<rect x="55" y="255" width="300" height="112" rx="17" fill="#3f2d35"/>
+<rect x="405" y="255" width="315" height="112" rx="17" fill="#233c38"/>
+<text x="77" y="290" font-family="DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#ffb796" text-anchor="start">ТОЛЬКО СОВЕТ</text>
+<text x="77" y="339" font-family="DejaVu Sans Mono,monospace" font-size="33" font-weight="700" fill="#fffaf1" text-anchor="start">allow B45</text>
+<path d="m369 311h20m-7-8 8 8-8 8" stroke="#fffaf1" stroke-width="3" fill="none" stroke-linecap="round"/>
+<text x="428" y="290" font-family="DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#bafa86" text-anchor="start">ПОСЛЕ ПРАВКИ</text>
+<text x="428" y="339" font-family="DejaVu Sans Mono,monospace" font-size="33" font-weight="700" fill="#fffaf1" text-anchor="start">unknown -</text>
+<text x="55" y="414" font-family="Arial,DejaVu Sans,sans-serif" font-size="20" font-weight="500" fill="#c0d0e5" text-anchor="start">Учебный пример    /    Действие не выполняется</text>
+<g transform="translate(927 216) rotate(-13)"><rect x="-114" y="-137" width="220" height="274" rx="25" fill="#667cf0"/><path d="M-89 -108H76M-89 -85H30" stroke="#293c9a" stroke-width="10" stroke-linecap="round"/></g>
+<g transform="translate(979 215) rotate(9)"><rect x="-105" y="-142" width="220" height="286" rx="22" fill="#fffaf1"/><path d="M-70 -100h69M-70 -72H71" stroke="#263c52" stroke-width="12" stroke-linecap="round"/><rect x="-73" y="-34" width="156" height="108" rx="13" fill="#e6edde" stroke="#92a68f" stroke-width="3" stroke-dasharray="9 7"/><text x="4" y="51" font-family="Arial,DejaVu Sans,sans-serif" font-size="82" font-weight="700" fill="#111d31" text-anchor="middle">?</text><path d="M-68 104h63" stroke="#84948e" stroke-width="10" stroke-linecap="round"/></g>
+<circle cx="1062" cy="334" r="59" fill="#bafa86" stroke="#111d31" stroke-width="8"/><path d="m1038 334 17 17 31-37" fill="none" stroke="#111d31" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

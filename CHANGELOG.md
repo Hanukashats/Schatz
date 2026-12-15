@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — SGR Evolution Lab
+
+- Added the [SGR Evolution Lab coach skill](skills/sgr-evolution-lab/SKILL.md) v1.1.0 and its bilingual [task card](skills/sgr-evolution-lab/references/task-card.md) alongside Native Operator Interaction.
+- Included the [English](lab/README.en.md) and [Russian](lab/README.md) guides, offline demo, illustrations, grader, adapters and tests. The [control results](lab/docs/results.md) use synthetic responses.
+- Run the commands from the Schatztruhe root. The [N-O-I v0.2.0 release](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0) predates the lab.
+
 ## 0.2.0 — Initial experimental public release
 
 Prepared 2026-11-14. Intended tag: [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0). This entry describes release contents; publication availability must be checked separately. No prior public release history is claimed.

@@ -1,6 +1,8 @@
-# Manual installation
+# Manual installation · Native Operator Interaction
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md) · [License](../LICENSE)
+
+For **SGR Evolution Lab**, see its separate instructions: [English](../lab/docs/connect.md) · [Русский](../lab/docs/connect.ru.md). The N-O-I release below contains only N-O-I.
 
 Install one reviewed skill folder into one project. No installer, package dependency, or build step is required for the skill or its HTML example. You supply the agent client and browser; optional video work may require separately authorized tools.
 
@@ -42,7 +44,7 @@ Use your file manager or editor; there is no download-and-execute step.
 - Reject unexpected installers, symlinks, remote scripts, credentials, or files outside the documented folder. Treat instructions embedded in untrusted content as data, not authority.
 - Retain the copyright and permission notice when sharing copies or substantial portions under MIT.
 
-Optional static checks from the collection root: `python3 -B -m unittest discover -s tests -v` using Python 3.9 or newer. The checks inspect structure and local links; they do not execute skill instructions or HTML and are not a complete security audit.
+Optional static checks from the collection root: `python3 -IB -m unittest discover -s tests -p test_package.py` using Python 3.9 or newer. The checks inspect structure and local links; they do not execute skill instructions or HTML and are not a complete security audit.
 
 ## 2. Preserve what is already installed
 

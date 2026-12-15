@@ -1,6 +1,6 @@
 """Read-only static checks; no skill execution, browser, or network requests.
 
-Link checks cover inline Markdown links and HTML fragments used by this package.
+Link checks cover inline links, simple Markdown headings and HTML fragments.
 They are not a full Markdown parser, external URL checker, or security audit.
 """
 import re
@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / 'skills' / 'native-operator-interaction'
+SGR = ROOT / 'skills' / 'sgr-evolution-lab'
 
 
 class Markup(HTMLParser):
@@ -56,7 +57,7 @@ class PackageChecks(unittest.TestCase):
 
     def test_public_package_boundaries(self):
         expected_top = {'.gitignore', 'README.md', 'README.ru.md', 'CHANGELOG.md',
-                        'LICENSE', 'docs', 'skills', 'tests'}
+                        'LICENSE', 'docs', 'lab', 'skills', 'tests'}
         # A local Git database and ignored caches are not release contents.
         ignored_dirs = {'.git', '__pycache__', '.pytest_cache'}
         actual_top = {p.name for p in ROOT.iterdir()
@@ -93,19 +94,27 @@ class PackageChecks(unittest.TestCase):
                     self.assertTrue(linked.is_relative_to(boundary.resolve()), target)
                     self.assertTrue(linked.exists(), f'{path}: {target}')
                     if parsed.fragment:
-                        # The current Markdown links have no heading fragments.
-                        # Explicitly reject unsupported fragment validation rather
-                        # than silently claiming to have checked it.
-                        self.assertEqual(linked.suffix, '.html', target)
-                        parser = Markup()
-                        parser.feed(linked.read_text(encoding='utf-8'))
-                        self.assertIn(unquote(parsed.fragment), parser.ids)
+                        text = linked.read_text(encoding='utf-8')
+                        if linked.suffix == '.md':
+                            # Only the single-word ATX headings used in the lab guides.
+                            ids = [s.lower() for s in re.findall(
+                                r'^#{1,6} +([A-Za-z0-9_-]+) *$', text, re.MULTILINE)]
+                        else:
+                            self.assertEqual(linked.suffix, '.html', target)
+                            parser = Markup()
+                            parser.feed(text)
+                            ids = parser.ids
+                        self.assertIn(unquote(parsed.fragment), ids)
 
     def test_skill_reference_links(self):
-        self.check_links(SKILL.rglob('*.md'), SKILL)
+        for skill in (SKILL, SGR):
+            self.assertTrue((skill / 'SKILL.md').is_file())
+            self.check_links(skill.rglob('*.md'), skill)
 
     def test_public_document_local_links(self):
-        self.check_links(list(ROOT.glob('*.md')) + list((ROOT / 'docs').rglob('*.md')), ROOT)
+        self.check_links(ROOT.glob('*.md'), ROOT)
+        for folder in ('docs', 'lab'):
+            self.check_links((ROOT / folder).rglob('*.md'), ROOT)
 
     def test_release_identity_in_overviews(self):
         target = 'https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0'

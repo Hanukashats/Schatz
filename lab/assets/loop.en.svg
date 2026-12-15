@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="536" viewBox="0 0 1200 536" role="img" aria-labelledby="title desc">
+<title id="title">One rule. Two answer formats.</title><desc id="desc">Freeze the test 6 cases expose the error. Keep 4 in reserve. Ask twice Plain answer and JSON. A clean context each time. Edit one sentence Use diagnostic scores only. Keep the model fixed. Remove the hint Did it work on fresh cases? Reject regressions.</desc>
+<rect x="0" y="0" width="1200" height="536" rx="28" fill="#f1f3eb"/>
+<text x="45" y="63" font-family="Arial,DejaVu Sans,sans-serif" font-size="39" font-weight="700" fill="#111d31" text-anchor="start">One rule. Two answer formats.</text>
+<text x="1152" y="59" font-family="DejaVu Sans Mono,monospace" font-size="21" font-weight="600" fill="#283959" text-anchor="end">01 — 04</text>
+<rect x="42" y="99" width="534" height="176" rx="22" fill="#ffffff"/>
+<rect x="64" y="120" width="49" height="40" rx="10" fill="#111d31"/>
+<text x="88" y="148" font-family="DejaVu Sans Mono,monospace" font-size="21" font-weight="700" fill="#bafa86" text-anchor="middle">01</text>
+<text x="132" y="151" font-family="Arial,DejaVu Sans,sans-serif" font-size="30" font-weight="700" fill="#111d31" text-anchor="start">Freeze the test</text>
+<text x="68" y="201" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">6 cases expose the error.</text>
+<text x="68" y="237" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Keep 4 in reserve.</text>
+<rect x="624" y="99" width="534" height="176" rx="22" fill="#ffffff"/>
+<rect x="646" y="120" width="49" height="40" rx="10" fill="#111d31"/>
+<text x="670" y="148" font-family="DejaVu Sans Mono,monospace" font-size="21" font-weight="700" fill="#bafa86" text-anchor="middle">02</text>
+<text x="714" y="151" font-family="Arial,DejaVu Sans,sans-serif" font-size="30" font-weight="700" fill="#111d31" text-anchor="start">Ask twice</text>
+<text x="650" y="201" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Plain answer and JSON.</text>
+<text x="650" y="237" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">A clean context each time.</text>
+<rect x="624" y="319" width="534" height="176" rx="22" fill="#ffffff"/>
+<rect x="646" y="340" width="49" height="40" rx="10" fill="#111d31"/>
+<text x="670" y="368" font-family="DejaVu Sans Mono,monospace" font-size="21" font-weight="700" fill="#bafa86" text-anchor="middle">03</text>
+<text x="714" y="371" font-family="Arial,DejaVu Sans,sans-serif" font-size="30" font-weight="700" fill="#111d31" text-anchor="start">Edit one sentence</text>
+<text x="650" y="421" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Use diagnostic scores only.</text>
+<text x="650" y="457" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Keep the model fixed.</text>
+<rect x="42" y="319" width="534" height="176" rx="22" fill="#c9efab"/>
+<rect x="64" y="340" width="49" height="40" rx="10" fill="#111d31"/>
+<text x="88" y="368" font-family="DejaVu Sans Mono,monospace" font-size="21" font-weight="700" fill="#bafa86" text-anchor="middle">04</text>
+<text x="132" y="371" font-family="Arial,DejaVu Sans,sans-serif" font-size="30" font-weight="700" fill="#111d31" text-anchor="start">Remove the hint</text>
+<text x="68" y="421" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Did it work on fresh cases?</text>
+<text x="68" y="457" font-family="Arial,DejaVu Sans,sans-serif" font-size="24" font-weight="500" fill="#22334a" text-anchor="start">Reject regressions.</text>
+<path d="M585 186h29m-9-9 9 9-9 9M895 284v25m-9-9 9 9 9-9M615 406h-29m9-9-9 9 9 9" fill="none" stroke="#40547d" stroke-width="4" stroke-linecap="round"/>
+</svg>
