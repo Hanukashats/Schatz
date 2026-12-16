@@ -108,10 +108,10 @@ class PackageChecks(unittest.TestCase):
         self.check_links(list(ROOT.glob('*.md')) + list((ROOT / 'docs').rglob('*.md')), ROOT)
 
     def test_release_identity_in_overviews(self):
-        target = 'https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0'
+        target = 'https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0'
         for name in ['README.md', 'README.ru.md']:
             text = (ROOT / name).read_text(encoding='utf-8')
-            self.assertTrue(text.startswith('# Schatztruhe\n'))
+            self.assertTrue(text.startswith('# Schatz\n'))
             self.assertIn(target, text)
             self.assertIn('0.2.0', text)
             self.assertIn('MIT', text)

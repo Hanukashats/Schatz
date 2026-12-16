@@ -8,10 +8,10 @@ Install one reviewed skill folder into one project. No installer, package depend
 
 | Field | Value |
 |---|---|
-| Collection | [Hanukashats/Schatztruhe](https://github.com/Hanukashats/Schatztruhe) |
+| Collection | [Hanukashats/Schatz](https://github.com/Hanukashats/Schatz) |
 | Featured skill | `native-operator-interaction` |
 | Version | `0.2.0` — initial experimental public release |
-| Intended tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0) |
+| Intended tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) |
 | License | [MIT](../LICENSE), also included inside the skill folder |
 
 Use the tagged source archive or the separately attached skill ZIP from the release page rather than an unspecified moving branch. Compare the downloaded asset with `SHA256SUMS` when provided. A checksum detects corruption or a mismatch with the published asset; it is not an independent signature or a security audit. The skill ZIP retains the `skills/native-operator-interaction/` layout used below.

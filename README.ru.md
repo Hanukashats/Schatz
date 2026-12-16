@@ -1,14 +1,16 @@
-# Schatztruhe
+# Schatz
 
-**Сундук инструментов для работы с агентами.**
+**Инструменты для ИИ-агентов, которые можно запустить у себя.**
 
-Schatztruhe — коллекция переносимых навыков, примеров и справочных материалов. Выберите нужный инструмент, изучите его устройство и скопируйте только необходимое. В начальной версии коллекции **один навык**: N-O-I — Native Operator Interaction.
+[Schatz 3D · от детали до персонажа](https://github.com/Hanukashats/Schatz/tree/agent-3d/agent-3d/README.ru.md) · [Лаборатория SGR](https://github.com/Hanukashats/Schatz/tree/sgr-evolution-lab)
+
+## Диалог с оператором · N-O-I
 
 [English](README.md) · [Установка](docs/INSTALL.md) · [Исследования](docs/RESEARCH.md) · [Происхождение](docs/PROVENANCE.md) · [Изменения](CHANGELOG.md) · [Лицензия MIT](LICENSE)
 
 > **0.2.0 · Начальный экспериментальный публичный релиз.** Доказанного превосходства над другими подходами нет. Сквозная совместимость с клиентами **неизвестна / не проверена**; польза для понимания, качества решений и скорости работы **не проверена на пользователях**. Статические проверки пакета этого не доказывают.
 
-[Репозиторий](https://github.com/Hanukashats/Schatztruhe) · [Скачать v0.2.0](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
+[Репозиторий](https://github.com/Hanukashats/Schatz) · [Скачать v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 
 **Один файл. Три уровня подробности. Решение остаётся за вами.**
 
@@ -42,7 +44,7 @@ Schatztruhe — коллекция переносимых навыков, при
 
 ## Установите один навык
 
-1. Скачайте архив исходников или отдельного навыка со [страницы релиза v0.2.0](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0).
+1. Скачайте архив исходников или отдельного навыка со [страницы релиза v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0).
 2. Просмотрите файлы, включая активный HTML, до загрузки навыка.
 3. Скопируйте всю папку `skills/native-operator-interaction`, включая `LICENSE`, `references/` и `assets/`, в **один** каталог проекта из таблицы. Сохраните существующую установку: отмените копирование вместо слияния или перезаписи.
 4. Убедитесь, что клиент действительно загрузил навык, и выполните безопасный запрос с вымышленными данными.

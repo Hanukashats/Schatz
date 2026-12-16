@@ -5,10 +5,10 @@
 ## Release identity
 
 - Collection: **Schatztruhe**, a treasure chest of tools for working with agents.
-- Intended repository: [Hanukashats/Schatztruhe](https://github.com/Hanukashats/Schatztruhe).
+- Intended repository: [Hanukashats/Schatz](https://github.com/Hanukashats/Schatz).
 - Featured skill: **Native Operator Interaction**, identifier `native-operator-interaction`.
 - Version: **0.2.0**, initial experimental public release.
-- Intended release tag: [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0).
+- Intended release tag: [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0).
 - Publication availability and archive checksum require separate publication evidence; neither is established by preparing these files.
 
 The skill adapts the owner's existing, original methodology for explaining agent work into a portable package. The methodology emphasizes outcomes, evidence, limitations, understandable mechanisms, and human authority. This is a provenance statement, not proof of originality against every work or of measured effectiveness.
