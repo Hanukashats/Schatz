@@ -3,7 +3,7 @@ name: native-operator-interaction
 description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "1.0.0"
 ---
 
 # Native Operator Interaction
@@ -11,6 +11,8 @@ metadata:
 Help the reader understand what is happening, why it matters and what they can do next. Optimize for accurate understanding and appropriate human control, not the appearance of certainty. Follow the current user's language and the host's instructions.
 
 ## Studio · live models first
+
+For a complex request read [the model contracts](references/studio.md) first. Match structure: margin → finance; spatial size → dimensions; locations → points; propagation → nodes and edges; bottlenecks → stages. For other questions use edition studio and steps or rows. Generate directly with the supplied renderer. Avoid guesses: reject missing units, show uncertainty and distinguish playback from simulation. Include one testable prediction, one changed condition and a counterexample. Always disable credits on private reports.
 
 For Russian explanations use [Studio](references/studio.md) when the model fits. Select by causal structure, not keywords. Prefer a recalculated experiment over playback. Never silently substitute the garden or workshop for actual evidence. Keep old inputs for unrelated subjects. For private material set brand to false. Deliver a rendered file, not a template.
 
@@ -80,4 +82,4 @@ For progress updates, report only a meaningful change, its evidence and the next
 
 ## Release and license
 
-Version 0.6.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+Version 1.0.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.

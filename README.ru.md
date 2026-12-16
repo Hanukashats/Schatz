@@ -1,6 +1,6 @@
 # Schatz
 
-[Студия моделей · 0.6.0](skills/native-operator-interaction/references/studio.md)
+[Студия моделей · 1.0.0](skills/native-operator-interaction/references/studio.md)
 
 **Инструменты для ИИ-агентов, которые можно запустить у себя.**
 
@@ -12,7 +12,7 @@
 
 [Интерактивный опыт: два сада](skills/native-operator-interaction/assets/garden.html)
 
-> **0.6.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
+> **1.0.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
 
 [Репозиторий](https://github.com/Hanukashats/Schatz) · [Архив v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 
@@ -48,7 +48,7 @@
 
 ## Установите один навык
 
-1. [Скачайте ветку native-ml](https://github.com/Hanukashats/Schatz/archive/refs/heads/native-ml.zip). В старом выпуске нет генератора. Сохраните папку `scripts/`.
+1. Используйте комплект Студии 1.0.0, а не старый архив ветки. Сохраните папки `assets/`, `scripts/`, `references/`.
 2. Просмотрите файлы, включая активный HTML, до загрузки навыка.
 3. Скопируйте всю папку `skills/native-operator-interaction`, включая `LICENSE`, `references/` и `assets/`, в **один** каталог проекта из таблицы. Сохраните существующую установку: отмените копирование вместо слияния или перезаписи.
 4. Убедитесь, что клиент действительно загрузил навык, и выполните безопасный запрос с вымышленными данными.
