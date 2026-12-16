@@ -79,7 +79,54 @@ def lab(m, lang):
     draw(0);el('stage').hidden=false;
     }})();</script>"""
 
+
+from pathlib import Path
+import re
+
+CREDIT = '<footer><span>✳\u3000Сделано по методике Schatz</span><a rel="noreferrer" href="https://github.com/Hanukashats/Schatz/tree/native-ml/skills/native-operator-interaction">Хочу такие ответы от своего ИИ ↗</a></footer>'
+
+
+def studio(d):
+    model = d.get('model', 'flow')
+    if type(d.get('brand', True)) is not bool or d.get('lang', 'ru') != 'ru':
+        raise ValueError('Studio expects Russian input and boolean brand')
+    fields = {'footer': CREDIT if d.get('brand', True) else ''}
+    if model == 'orchard':
+        k = d.get('increment', 10)
+        if type(k) is not int or not 3 <= k <= 20:
+            raise ValueError('Expected an increment of 3–20')
+        t = next(i for i in range(9) if 2**i > 1+k*i)
+        fields.update(k=str(k), answer=f'В сезоне {t} справа {2**t}, слева {1+k*t}.')
+    elif model == 'flow':
+        stages = d['stages']
+        if not isinstance(stages, list) or not 2 <= len(stages) <= 6:
+            raise ValueError('Expected 2–6 stages')
+        labels, capacities = [], []
+        for name, n in stages:
+            label = text(name).strip()
+            if label in labels or type(n) is not int or not 0 <= n <= 10000:
+                raise ValueError('Expected distinct names and integer capacity 0–10000')
+            labels.append(label)
+            capacities.append(n)
+        low, high = min(capacities), max(20, 2 * max(capacities))
+        controls = ''.join(
+            f'<li><label><span>{i}. {label}</span><output>{n}</output>'
+            f'<input type="range" min="0" max="{high}" value="{n}"></label><strong></strong></li>'
+            for i, (label, n) in enumerate(zip(labels, capacities), 1))
+        fields.update(stages=controls, min=str(low), title=text(d.get('result', 'Что тормозит работу?')),
+                      source=text(d.get('source', 'Учебная модель. Все этапы обязательны.')),
+                      unit=text(d.get('unit', 'заказов в час')),
+                      limit=text(d.get('limit', 'Считаем установившийся поток без простоев и брака. Спрос не ограничен.')),
+                      summary='Ограничение: ' + ', '.join(l for l, n in zip(labels, capacities) if n == low))
+    else:
+        raise ValueError('Unknown model')
+    template = (Path(__file__).resolve().parents[1] / 'assets' / (model+'.html')).read_text(encoding='utf-8')
+    return re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
+
+
 def render(d):
+    if "model" in d or "stages" in d:
+        return studio(d)
     lang = text(d['lang'])
     body = [f'<h1>{text(d["result"])}</h1>', f'<p>{text(d["source"])}</p>']
     if 'lab' in d:

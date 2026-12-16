@@ -1,5 +1,7 @@
 # Schatz
 
+[Студия моделей · 0.6.0](skills/native-operator-interaction/references/studio.md)
+
 **Инструменты для ИИ-агентов, которые можно запустить у себя.**
 
 [Schatz 3D · от детали до персонажа](https://github.com/Hanukashats/Schatz/tree/agent-3d/agent-3d/README.ru.md) · [Лаборатория SGR](https://github.com/Hanukashats/Schatz/tree/sgr-evolution-lab)
@@ -10,7 +12,7 @@
 
 [Интерактивный опыт: два сада](skills/native-operator-interaction/assets/garden.html)
 
-> **0.4.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
+> **0.6.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
 
 [Репозиторий](https://github.com/Hanukashats/Schatz) · [Архив v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 

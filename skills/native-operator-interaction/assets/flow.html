@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@@title@@</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c29;color:#f5f4e9;font:17px/1.5 system-ui;overflow-wrap:anywhere}main{max-width:980px;margin:auto;padding:clamp(16px,5vw,55px)}header,footer,.pair{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}header{font:bold 12px system-ui;letter-spacing:2px;color:#a6e9df;border-bottom:1px solid #536576;padding-bottom:15px}h1{font-size:clamp(35px,6vw,67px);line-height:1.04;letter-spacing:-.04em;margin:28px 0 16px}p{max-width:68ch;color:#ccdae7}section{border:1px solid #405669;border-radius:22px;margin:24px 0;padding:clamp(15px,3vw,28px);background:radial-gradient(ellipse at top right,#285050,transparent 58%),#162a3e}#count{font-size:clamp(52px,8vw,82px);font-weight:650;line-height:1.1;letter-spacing:-.06em;color:#a0f4d0}ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:18px}li{padding:14px;border:1px solid #63808e;background:#112235;border-radius:15px;position:relative}li.hot{border:2px solid #ffc46e;background:#382d28}li strong{display:block;color:#ffcc83;font-size:14px;min-height:24px}li span{color:#d0f9f2}input{width:100%;height:44px;accent-color:#66e6ca;cursor:pointer;margin:0}output{font:bold 24px system-ui;display:block}button{border:0;background:#a0f4d0;color:#113130;border-radius:25px;padding:12px 17px;font:inherit;cursor:pointer}button+button{background:#e8e7e2}details,footer{margin-top:22px;padding:18px 0;border-top:1px solid #536576}summary{cursor:pointer}a{color:#a0f4d0}small,footer{color:#b4cad7;font-size:15px}svg{width:100%;display:block}#dots{stroke-dasharray:1 16;stroke-linecap:round;animation:travel 1.5s linear 3}@keyframes travel{to{stroke-dashoffset:-34}}@media(prefers-reduced-motion:reduce){#dots{animation:none}}@media(max-width:620px){ol{grid-template-columns:1fr}li{padding:10px 14px}li strong{min-height:0}li output{float:right}h1{font-size:35px}}@media print{body{print-color-adjust:exact}button,input{display:none}}
+</style><main><header><span>◈　КАРТА ПРОЦЕССА</span><span>01 / ПОТОК</span></header><h1>@@title@@</h1><p>@@source@@</p>
+<section><div class=pair><div><small>Предел всей цепочки</small><div id=count>@@min@@</div>@@unit@@</div><div>Как в эстафете: каждый заказ<br>проходит все этапы по очереди.</div></div>
+<svg viewBox="0 0 500 54" aria-hidden=true><path stroke="#526a80" stroke-width="3" d="M16 28H484"/><path id=dots stroke="#82edd5" stroke-width="6" d="M16 28H484"/><g id=nodes></g></svg>
+<ol>@@stages@@</ol><p id=take aria-live=polite>@@summary@@</p><div class=pair><button id=boost>Усилить узкое место</button><button id=reset>Сбросить</button></div></section>
+<h2>Куда направить усилия?</h2><p>Передвинь один ползунок. Если увеличить мощность быстрого этапа, изменится ли результат всей команды?</p><details><summary>Как проверить результат</summary><p>Берём наименьшую из пропускных способностей. При равенстве минимумов ускорить нужно все отстающие этапы. Кнопка поднимает их до следующего уровня, а если они равны — на одну единицу.</p></details><p>@@limit@@</p><noscript>Для изменения параметров откройте страницу в браузере с поддержкой сценариев.</noscript>@@footer@@</main>
+<script>
+const $=s=>document.querySelector(s), inputs=[...document.querySelectorAll('input')];
+const values=()=>inputs.map(i=>+i.value), start=Math.min(...values());
+function draw(){
+ const v=values(),m=Math.min(...v),diff=m-start,labels=[];
+ $('#count').textContent=m;
+ inputs.forEach((s,i)=>{
+  const card=s.closest('li'),slow=v[i]===m;
+  card.classList.toggle('hot',slow);
+  card.querySelector('output').textContent=v[i];
+  card.querySelector('strong').textContent=slow?'Ограничение':'Запас: '+(v[i]-m);
+  if(slow)labels.push(card.querySelector('span').textContent);
+ });
+ $('#nodes').innerHTML=v.map((n,i)=>`<g transform="translate(${22+456*i/(v.length-1)} 28)"><circle r="20" fill="${n===m?'#ffc46e':'#a0f4d0'}"/><text text-anchor="middle" y="7" font-size="20">${i+1}</text></g>`).join('');
+ $('#take').textContent='Ограничение: '+labels.join(', ')+'. '+(diff?'Изменение к началу: '+(diff>0?'+':'')+diff+'.':'Общий предел пока не изменился.');
+ $('#boost').disabled=m===+inputs[0].max;
+}
+inputs.forEach(s=>s.oninput=draw);
+$('#reset').onclick=()=>{inputs.forEach(s=>s.value=s.defaultValue);draw()};
+$('#boost').onclick=()=>{const v=values(),m=Math.min(...v),next=v.filter(n=>n>m);inputs.forEach(s=>{if(+s.value===m)s.value=next.length?Math.min(...next):m+1});draw()};draw();
+</script></html>
