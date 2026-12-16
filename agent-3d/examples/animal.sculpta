@@ -1,0 +1,8 @@
+units("m")
+resolution(0.010)
+shape = quadruped(height=0.84, length=0.93, girth=0.151, neck=0.38, neck_angle=56, head=0.255, head_angle=-42, tail=0.28, tail_angle=-55, leg=0.022, width=0.085, ears=0.125)
+shoulder = ellipsoid(0.100,0.067,0.136, at=(0.319,0.066,0.723), rot=(0,12,0))
+haunch = ellipsoid(0.134,0.084,0.135, at=(-0.315,0.061,0.753))
+body = blend(0.035,shape,shoulder,haunch) | fold(y) | mat("hazel", color=(0.59,0.32,0.16),roughness=0.68)
+pose("step", upperarm_l=(0,-24,0), forearm_l=(0,32,0), upperarm_r=(0,15,0), thigh_l=(0,18,0), thigh_r=(0,-20,0), shin_r=(0,-12,0))
+pose("look", neck_1=(0,-10,0), neck_2=(0,-9,0), head=(0,-31,0),tail_1=(0,26,0))

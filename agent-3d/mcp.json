@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "geometry": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--cpus",
+        "1",
+        "--memory",
+        "640m",
+        "--memory-swap",
+        "640m",
+        "--pids-limit",
+        "50",
+        "--tmpfs",
+        "/jobs:rw,noexec,nosuid,nodev,size=110m,mode=1777",
+        "schatz-3d:local"
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "sculpta": {
+    "repo": "klmz/sculpta",
+    "version": "0.1.0",
+    "revision": "b575cab5510b863636e3909d8ada57cc6f89584c",
+    "license": "MIT OR Apache-2.0",
+    "bytes": 1215528,
+    "sha256": "1eaff50c32cebbef625e795a937cdd2ff13f2b59583afc82a692f4188ef8ac5b"
+  },
+  "sculta": {
+    "repo": "wrong-nebula/sculta",
+    "version": "0.4.7",
+    "revision": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
+    "license": "GPL-3.0-or-later",
+    "bytes": 4109160,
+    "sha256": "34f0cfbb95359c78fa35e7bf4b84ea00ee40f2796a068c8bb4d3a6394fe35330"
+  }
+}

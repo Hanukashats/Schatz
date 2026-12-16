@@ -56,7 +56,7 @@ class PackageChecks(unittest.TestCase):
 
     def test_public_package_boundaries(self):
         expected_top = {'.gitignore', 'README.md', 'README.ru.md', 'CHANGELOG.md',
-                        'LICENSE', 'docs', 'skills', 'tests'}
+                        'LICENSE', 'docs', 'skills', 'tests', 'agent-3d'}
         # A local Git database and ignored caches are not release contents.
         ignored_dirs = {'.git', '__pycache__', '.pytest_cache'}
         actual_top = {p.name for p in ROOT.iterdir()
@@ -72,7 +72,7 @@ class PackageChecks(unittest.TestCase):
             self.assertNotIn(path.suffix.lower(), {'.pem', '.key', '.p12', '.pfx', '.log'})
             if path.is_file():
                 self.assertGreater(path.stat().st_size, 0, str(relative))
-                self.assertTrue(path.name in {'LICENSE', '.gitignore'} or
+                self.assertTrue(relative.as_posix() in ['agent-3d/.dockerignore', 'agent-3d/.gitignore', 'agent-3d/Dockerfile', 'agent-3d/README.md', 'agent-3d/README.ru.md', 'agent-3d/animal.png', 'agent-3d/client.py', 'agent-3d/engines.json', 'agent-3d/examples/animal.sculpta', 'agent-3d/examples/tray.sculta', 'agent-3d/guard.py', 'agent-3d/lock.py', 'agent-3d/mcp.json', 'agent-3d/part.png', 'agent-3d/poses.png', 'agent-3d/server.py', 'agent-3d/setup.sh', 'agent-3d/verify.py'] or path.name in {'LICENSE', '.gitignore'} or
                                 path.suffix in {'.md', '.html', '.py', '.yaml', '.svg'},
                                 str(relative))
 
