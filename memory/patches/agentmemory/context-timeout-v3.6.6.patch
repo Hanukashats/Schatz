@@ -1,0 +1,93 @@
+diff --git a/src/hooks/_context-timeout.ts b/src/hooks/_context-timeout.ts
+--- /dev/null
++++ b/src/hooks/_context-timeout.ts
+@@ -0,0 +1,7 @@
++/** A slow shared backend may need more than the default startup allowance. */
++export function contextTimeoutMs(raw: string | undefined): number {
++  if (!raw || !/^\d+$/.test(raw.trim())) return 1500;
++  const requested = Number(raw);
++  if (!Number.isFinite(requested) || requested <= 0) return 1500;
++  return Math.min(15_000, Math.max(250, requested));
++}
+diff --git a/src/hooks/session-start.ts b/src/hooks/session-start.ts
+--- a/src/hooks/session-start.ts
++++ b/src/hooks/session-start.ts
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env node
+ import { resolveClientSecret } from "../secret-store.js";
+ import { resolveProject, hookCwd } from "./_project.js";
++import { contextTimeoutMs } from "./_context-timeout.js";
+ 
+ // Inlined from ./sdk-guard so each hook bundles to a single self-contained
+ // .mjs (matches the pattern used by every other hook entry in tsdown.config).
+@@ -15,7 +16,7 @@
+ const REST_URL = process.env["AGENTMEMORY_URL"] || "http://localhost:3111";
+ const SECRET = resolveClientSecret(REST_URL);
+ 
+-const INJECT_TIMEOUT_MS = 1500;
++const INJECT_TIMEOUT_MS = contextTimeoutMs(process.env["AGENTMEMORY_CONTEXT_TIMEOUT_MS"]);
+ const REGISTER_TIMEOUT_MS = 800;
+ 
+ function authHeaders(): Record<string, string> {
+diff --git a/test/context-timeout.test.ts b/test/context-timeout.test.ts
+--- /dev/null
++++ b/test/context-timeout.test.ts
+@@ -0,0 +1,10 @@
++import { describe, expect, it } from "vitest";
++import { contextTimeoutMs } from "../src/hooks/_context-timeout.js";
++describe("native context timeout configuration", () => {
++  it.each([undefined, "", "0", "-1", "Infinity", "1000ms", "1e7", "9".repeat(400)])("keeps the bounded default for malformed value %s", value => {
++    expect(contextTimeoutMs(value)).toBe(1500);
++  });
++  it.each([["10000", 10000], ["1", 250], ["999999", 15000], [" 2500 ", 2500]])("bounds explicit value %s", (raw, expected) => {
++    expect(contextTimeoutMs(String(raw))).toBe(expected);
++  });
++});
+diff --git a/test/session-start-output.test.ts b/test/session-start-output.test.ts
+--- a/test/session-start-output.test.ts
++++ b/test/session-start-output.test.ts
+@@ -8,6 +8,7 @@
+ 
+ const HOST_ENV_KEYS = [
+   "AGENTMEMORY_INJECT_CONTEXT",
++  "AGENTMEMORY_CONTEXT_TIMEOUT_MS",
+   "DEVIN_PROJECT_DIR",
+   "FACTORY_PROJECT_DIR",
+   "DROID_PLUGIN_ROOT",
+@@ -16,12 +17,15 @@
+ async function runSessionStart(
+   payload: Record<string, unknown>,
+   env: Record<string, string> = {},
++  delayMs = 0,
+ ): Promise<{ stdout: string }> {
+   const server = createServer((req, res) => {
+     req.resume();
+     req.on("end", () => {
+-      res.writeHead(200, { "Content-Type": "application/json" });
+-      res.end(JSON.stringify({ context: CONTEXT }));
++      setTimeout(() => {
++        res.writeHead(200, { "Content-Type": "application/json" });
++        res.end(JSON.stringify({ context: CONTEXT }));
++      }, delayMs);
+     });
+   });
+   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+@@ -72,6 +76,18 @@
+ };
+ 
+ describe("session-start stdout shape", () => {
++  it("receives slow shared context with an explicitly configured allowance", async () => {
++    const { stdout } = await runSessionStart(hookPayload, {
++      AGENTMEMORY_INJECT_CONTEXT: "true", AGENTMEMORY_CONTEXT_TIMEOUT_MS: "3000",
++    }, 1800);
++    expect(JSON.parse(stdout).hookSpecificOutput.additionalContext).toBe(CONTEXT);
++  });
++
++  it("still stops waiting at the default allowance", async () => {
++    const { stdout } = await runSessionStart(hookPayload, { AGENTMEMORY_INJECT_CONTEXT: "true" }, 1800);
++    expect(stdout).toBe("");
++  });
++
+   it("wraps context in the structured SessionStart envelope for hook_event_name payloads", async () => {
+     const { stdout } = await runSessionStart(hookPayload, {
+       AGENTMEMORY_INJECT_CONTEXT: "true",

@@ -1,0 +1,19 @@
+[package]
+name = "agent-teams-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+axum = "=0.8.9"
+bd-core = { git = "https://github.com/quanghle/bd-sync", rev = "24f2ed90e51ba0a9505741f901654c1df9e83642" }
+rmcp = { version = "=3.12.0", default-features = false, features = ["macros", "server", "transport-streamable-http-server"] }
+rusqlite = "=0.40.2"
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+subtle = "2.6"
+tokio = { version = "1.52", features = ["macros", "rt-multi-thread", "net", "time", "signal"] }
+uuid = { version = "1", features = ["v4"] }

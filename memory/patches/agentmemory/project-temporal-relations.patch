@@ -1,0 +1,370 @@
+--- a/README.md
++++ b/README.md
+@@ -1781,7 +1781,7 @@
+ 
+ <h2 id="api"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/tags/light/section-api.svg"><img src="assets/tags/section-api.svg" alt="API" height="32" /></picture></h2>
+ 
+-145 endpoints on port `3111`. The REST API binds to `127.0.0.1` by default. Protected endpoints require `Authorization: Bearer <secret>`, and mesh sync endpoints require an explicitly set `AGENTMEMORY_SECRET` on both peers.
++146 endpoints on port `3111`. The REST API binds to `127.0.0.1` by default. Protected endpoints require `Authorization: Bearer <secret>`, and mesh sync endpoints require an explicitly set `AGENTMEMORY_SECRET` on both peers.
+ 
+ **Authentication is on by default.** When `AGENTMEMORY_SECRET` is not set (in the shell or in `~/.agentmemory/.env`), the server generates a random secret on first start and stores it in `~/.agentmemory/secret` with mode `0600`. Most bundled clients read it from there when they talk to a local server: the CLI, the viewer, the hooks under `plugin/scripts`, the MCP server and the `@agentmemory/mcp` shim, the configs written by `agentmemory connect`, and the bundled OpenCode, Pi, OpenClaw and filesystem-watcher integrations. The Hermes provider and its optional MCP connection instead use credentials managed by Hermes; configure them with `hermes memory setup`. The stored secret is only sent to loopback URLs (`localhost`, `127.0.0.0/8`, `::1`). An explicit `AGENTMEMORY_SECRET` always wins, and remote clients still need it set. Docker and the `deploy/` entrypoints already generate and export their own secret. To call the API by hand:
+ 
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -110,7 +110,7 @@
+ ## Current Stats (v0.9.30)
+ 
+ - 56 MCP tools (8 visible by default, `AGENTMEMORY_TOOLS=all` for all)
+-- 145 REST endpoints
++- 146 REST endpoints
+ - 6 MCP resources, 3 MCP prompts
+ - 13 hooks, 17 skills
+ - 329+ iii functions
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -605,7 +605,7 @@
+     `Ready. ${embeddingProvider ? "Triple-stream (BM25+Vector+Graph)" : "BM25+Graph"} search active.`,
+   );
+   bootLog(
+-    `REST API: 145 endpoints at http://localhost:${config.restPort}/agentmemory/*`,
++    `REST API: 146 endpoints at http://localhost:${config.restPort}/agentmemory/*`,
+   );
+   bootLog(
+     `MCP surface (opt-in via \`npx @agentmemory/mcp\`): ${getAllTools().length} tools · 6 resources · 3 prompts`,
+--- a/src/functions/graph-index-temporal.ts
++++ b/src/functions/graph-index-temporal.ts
+@@ -2,36 +2,62 @@
+ import { createGraphIndexReader, normalizeGraphIndexText } from "../state/graph-retrieval-index.js";
+ import type { GraphEdge, GraphNode } from "../types.js";
+ import { createGraphEvidence } from "./graph-evidence.js";
++import { activeEvidence } from "./source-bindings.js";
++import { KV } from "../state/schema.js";
++import type { GraphObservationAuthorization } from "./graph-retrieval.js";
+ 
+-export async function readIndexedEntity(state: StateKV, name: string, includeAliases = true, options: { historical?: boolean } = {}): Promise<{
++export async function readIndexedEntity(state: StateKV, name: string, includeAliases = true, options: { historical?: boolean; project?: string; entityId?: string } = {}): Promise<{
+   entity: GraphNode;
+   relatedEdges: GraphEdge[];
+   entityHistory: GraphEdge[];
+   truncated: boolean;
+-} | { error: string }> {
+-  if (typeof name !== "string" || !name.trim()) return { error: "Entity name is required" };
++} | { error: string; reason?: "not_found" | "ambiguous" }> {
++  if (!options.entityId && (typeof name !== "string" || !name.trim())) return { error: "Entity name is required" };
+   try {
+-    const reader = await createGraphIndexReader(state, { maxReads: 2048, maxBytes: 4 * 1024 * 1024 });
++    const project = options.project;
++    const reader = await createGraphIndexReader(state, project
++      ? { maxReads: 512, maxBytes: 1024 * 1024 }
++      : { maxReads: 2048, maxBytes: 4 * 1024 * 1024 });
+     if (!reader) return { error: "Graph index unavailable. Run agentmemory graph-index status; legacy stores require an explicit migration." };
+-    const evidence = createGraphEvidence(reader.read.bind(reader));
++    const authorize: GraphObservationAuthorization | undefined = project ? async (row, _, read) => {
++      if (row.project !== project || row.visibility !== "project" || !activeEvidence(row)) return false;
++      const declaredParents = "sourceSessionIds" in row ? row.sourceSessionIds : [];
++      if (!Array.isArray(declaredParents)) return false;
++      const nativeParents = "sessionId" in row ? [row.sessionId] : row.sessionIds ?? [];
++      const parents = new Set([...nativeParents, ...declaredParents]);
++      if (parents.size > 256) return false;
++      for (const id of parents) {
++        const parent = await read<Record<string, unknown>>(KV.sessions, id);
++        if (!parent || parent.id !== id || parent.project !== project || !activeEvidence(parent)) return false;
++      }
++      return true;
++    } : undefined;
++    const evidence = createGraphEvidence(reader.read.bind(reader), { authorize });
+     const qualify = async <T extends GraphNode | GraphEdge>(row: T, fresh = false): Promise<T | null> => {
+       const proof = await evidence.check(row, { fresh });
+       if (!proof.authorized || !options.historical && proof.status === "unsupported") return null;
++      // A shared entity can merge sources from multiple projects. In a scoped
++      // result every binding must corroborate it and legacy support is excluded.
++      if (project && (proof.status !== "supported" || row.legacyUnbound || row.legacySourceObservationIds?.length ||
++          proof.sourceIds.length !== row.sourceBindings?.length)) return null;
+       return options.historical ? { ...row, currentEvidence: proof.status } : row;
+     };
+     const normalized = normalizeGraphIndexText(name);
+-    const matches = await reader.posting("name", normalized, { limit: 64 });
++    const matches = options.entityId ? { ids: [options.entityId], cursor: null }
++      : await reader.posting("name", normalized, { limit: 64 });
+     let entity: GraphNode | null = null;
+     for (const id of matches.ids) {
+       const projected = await reader.getNode(id);
+       const node = projected ? await qualify(projected) : null;
+-      if (node && !node.stale && (normalizeGraphIndexText(node.name) === normalized ||
++      if (node && !node.stale && (options.entityId || normalizeGraphIndexText(node.name) === normalized ||
+         includeAliases && node.aliases?.some(alias => normalizeGraphIndexText(alias) === normalized))) {
++        if (project && entity && entity.id !== node.id) return { error: "Ambiguous entity", reason: "ambiguous" };
+         if (!entity || node.id < entity.id) entity = node;
+       }
+     }
+     if (!entity) return { error: matches.cursor || reader.exhausted
+-      ? "Entity lookup exceeded the graph read budget" : `Entity "${name}" not found` };
++      ? "Entity lookup exceeded the graph read budget" : `Entity "${name}" not found`,
++      ...(!matches.cursor && !reader.exhausted && project ? { reason: "not_found" as const } : {}) };
+     let truncated = !!matches.cursor || reader.status.incompleteRecords > 0;
+     const readEdges = async (history: boolean) => {
+       const edges = new Map<string, GraphEdge>();
+--- /dev/null
++++ b/src/functions/project-temporal-relations.ts
+@@ -0,0 +1,96 @@
++import { readIndexedEntity } from "./graph-index-temporal.js";
++import { pinGraphState } from "../state/graph-generation.js";
++import type { StateKV } from "../state/kv.js";
++import type { GraphEdge } from "../types.js";
++
++export function parseTemporalInstant(value: unknown): number | undefined {
++  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value)) return;
++  const time = Date.parse(value);
++  if (!Number.isFinite(time)) return;
++  const canonical = new Date(time).toISOString();
++  if (canonical === value || canonical.replace(".000Z", "Z") === value) return time;
++}
++
++interface ProjectTemporalCut {
++  project: string;
++  entityName?: string;
++  entityId?: string;
++  effectiveAt: number;
++  knownAt: number;
++  direction: "incoming" | "outgoing";
++  relationType?: string;
++}
++
++function relationKey(edge: GraphEdge): string {
++  return JSON.stringify([edge.sourceNodeId, edge.targetNodeId, edge.type]);
++}
++
++export async function readProjectTemporalRelations(state: StateKV, cut: ProjectTemporalCut) {
++  const kv = await pinGraphState(state);
++  const indexed = await readIndexedEntity(kv, cut.entityName ?? "", true, {
++    historical: true, project: cut.project, entityId: cut.entityId,
++  });
++  if ("error" in indexed) {
++    return { status: indexed.reason ?? "unavailable" } as const;
++  }
++  const { entity, relatedEdges, entityHistory } = indexed;
++  const candidates = new Map([...entityHistory, ...relatedEdges].map(edge => [edge.id, edge]));
++  const revisions = new Map<string, { edge: GraphEdge; commit: number; end: number; ambiguous: boolean }>();
++  const dated = new Set<string>();
++  const observed = new Map<string, { edge: GraphEdge; commit: number }>();
++  let partialHistory = false;
++  for (const edge of candidates.values()) {
++    const startNode = cut.direction === "outgoing" ? edge.sourceNodeId : edge.targetNodeId;
++    if (startNode !== entity.id || cut.relationType && edge.type !== cut.relationType) continue;
++    const commit = parseTemporalInstant(edge.tcommit ?? edge.createdAt);
++    const relation = relationKey(edge);
++    if (commit !== undefined && commit > cut.knownAt) continue;
++    if (edge.tvalid === undefined && edge.tvalidEnd === undefined && !edge.supersededBy && edge.isLatest !== false) {
++      const prior = observed.get(relation);
++      if (commit !== undefined && (!prior || commit > prior.commit)) observed.set(relation, { edge, commit });
++      partialHistory = true;
++      continue;
++    }
++    dated.add(relation);
++    const start = parseTemporalInstant(edge.tvalid);
++    const end = edge.tvalidEnd === undefined ? Infinity : parseTemporalInstant(edge.tvalidEnd);
++    // The legacy extractor overwrites the predecessor's end time on replacement.
++    // There is no historical value for that field to project at an earlier K.
++    if (edge.supersededBy || edge.tcommit === undefined || commit === undefined || start === undefined || end === undefined || end <= start) {
++      partialHistory = true;
++      continue;
++    }
++    if (start > cut.effectiveAt) continue;
++    const key = JSON.stringify([relation, start]);
++    const prior = revisions.get(key);
++    if (!prior || commit > prior.commit) revisions.set(key, { edge, commit, end, ambiguous: false });
++    else if (commit === prior.commit && end !== prior.end) prior.ambiguous = true;
++  }
++  const active = new Map<string, { edge: GraphEdge; commit: number }>();
++  for (const version of revisions.values()) {
++    if (version.ambiguous) { partialHistory = true; continue; }
++    if (version.end <= cut.effectiveAt) continue;
++    const key = relationKey(version.edge);
++    const prior = active.get(key);
++    if (!prior || version.commit > prior.commit) active.set(key, version);
++  }
++  const order = (a: { edge: GraphEdge; commit: number }, b: { edge: GraphEdge; commit: number }) =>
++    b.commit - a.commit || a.edge.id.localeCompare(b.edge.id);
++  const ordered = [...active.values()].sort(order);
++  const undated = [...observed].filter(([key]) => !dated.has(key)).map(([, row]) => row).sort(order);
++  return {
++    status: "ready" as const,
++    entity: { id: entity.id, name: entity.name, type: entity.type },
++    effectiveAt: new Date(cut.effectiveAt).toISOString(), knownAt: new Date(cut.knownAt).toISOString(),
++    truncated: indexed.truncated || ordered.length > 32 || undated.length > 32,
++    partialHistory,
++    relations: ordered.slice(0, 32).map(({ edge }) => ({
++      id: edge.id, type: edge.type, sourceNodeId: edge.sourceNodeId, targetNodeId: edge.targetNodeId,
++      validFrom: edge.tvalid, validTo: edge.tvalidEnd ?? null, knownFrom: edge.tcommit, evidence: edge.sourceBindings,
++    })),
++    undatedRelations: undated.slice(0, 32).map(({ edge, commit }) => ({
++      id: edge.id, type: edge.type, sourceNodeId: edge.sourceNodeId, targetNodeId: edge.targetNodeId,
++      knownFrom: new Date(commit).toISOString(), evidence: edge.sourceBindings,
++    })),
++  };
++}
+--- a/src/triggers/api.ts
++++ b/src/triggers/api.ts
+@@ -73,6 +73,7 @@
+ import { getGraphIndexMigrationStatus } from "../state/graph-index-migration.js";
+ import { GraphIndexError } from "../state/graph-retrieval-index.js";
+ import { registerGraphIndexApi } from "./graph-index-api.js";
++import { parseTemporalInstant, readProjectTemporalRelations } from "../functions/project-temporal-relations.js";
+ import { LESSON_SOURCE_IDS_MAX, normalizeLessonSourceIds } from "../functions/lessons.js";
+ import { logger } from "../logger.js";
+ import { isValidEventId } from "../capture/event-id.js";
+@@ -2717,6 +2718,47 @@
+     config: { api_path: "/agentmemory/graph/query", http_method: "POST" },
+   });
+ 
++  sdk.registerFunction("api::graph-temporal-relations", async (req: HttpRequest<{
++    project?: string; entityName?: string; entityId?: string; effectiveAt?: string; knownAt?: string;
++    direction?: "incoming" | "outgoing"; relationType?: string;
++  }>): Promise<Response> => {
++    const configErr = requireConfiguredSecret(secret, "Project temporal relations");
++    if (configErr) return configErr;
++    const authenticated = authenticateRequest(req, secret);
++    if (!authenticated.ok) return authenticated.response;
++    const body = req.body ?? {};
++    const project = asNonEmptyString(body.project);
++    const entityName = asNonEmptyString(body.entityName);
++    const entityId = asNonEmptyString(body.entityId);
++    const effectiveAt = parseTemporalInstant(body.effectiveAt);
++    const knownAt = parseTemporalInstant(body.knownAt);
++    const direction = body.direction ?? "outgoing";
++    const relationType = body.relationType;
++    if (!project || project.length > 128 || Boolean(entityName) === Boolean(entityId) ||
++        (entityName ?? entityId ?? "").length > 256 ||
++        effectiveAt === undefined || knownAt === undefined || knownAt > Date.now() ||
++        (direction !== "incoming" && direction !== "outgoing") ||
++        relationType !== undefined && (typeof relationType !== "string" || !/^[a-z_]{1,32}$/.test(relationType))) {
++      return { status_code: 400, body: { error: "Expected project, one entityName or entityId, and two UTC timestamps" } };
++    }
++    const principal = authenticated.principal;
++    if (principal.kind === "agent" && (!principal.projects.includes(project) || !principal.capabilities.has("memory:read:shared"))) {
++      return { status_code: 403, body: { error: "forbidden_scope" } };
++    }
++    try {
++      const result = await readProjectTemporalRelations(kv, { project, entityName: entityName ?? undefined, entityId: entityId ?? undefined,
++        effectiveAt, knownAt, direction, relationType });
++      if (result.status === "unavailable") return graphUnavailableResponse();
++      return { status_code: result.status === "ambiguous" ? 409 : 200, body: result };
++    } catch {
++      return graphUnavailableResponse();
++    }
++  });
++  sdk.registerTrigger({
++    type: "http", function_id: "api::graph-temporal-relations",
++    config: { api_path: "/agentmemory/graph/temporal-relations", http_method: "POST" },
++  });
++
+   sdk.registerFunction("api::graph-stats", 
+     async (req: HttpRequest): Promise<Response> => {
+       const authErr = checkAuth(req, secret);
+--- /dev/null
++++ b/test/project-temporal-relations.test.ts
+@@ -0,0 +1,104 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { createGraphIndexState } from "./helpers/graph-index-state.js";
++import { initializeGraphIndex } from "../src/state/graph-retrieval-index.js";
++import { parseTemporalInstant, readProjectTemporalRelations } from "../src/functions/project-temporal-relations.js";
++import { bindSource } from "../src/functions/source-bindings.js";
++import { KV } from "../src/state/schema.js";
++import type { GraphEdge, GraphNode } from "../src/types.js";
++
++const date = (day: number) => `2025-01-${String(day).padStart(2, "0")}T10:00:00.000Z`;
++const cut = (t: number, k: number) => ({ project: "Project-A", entityName: "Альфа", direction: "outgoing" as const,
++  effectiveAt: Date.parse(date(t)), knownAt: Date.parse(date(k)) });
++
++async function fixture() {
++  vi.stubEnv("AGENTMEMORY_SHARED_CONTEXT", "true");
++  const { kv } = createGraphIndexState();
++  await initializeGraphIndex(kv, { status: "ready" });
++  const source = async (id: string, project = "Project-A", visibility = "project") => {
++    const row = { id, title: id, content: `Proof for ${id}`, sessionIds: [], concepts: [], files: [], type: "fact",
++      version: 1, isLatest: true, createdAt: date(1), updatedAt: date(1), project, visibility, recordState: "active" };
++    await kv.set(KV.memories, id, row);
++    return { sourceObservationIds: [id], sourceBindings: [bindSource("memory", row)] };
++  };
++  const identity = await source("identity");
++  const node = async (id: string, name: string, options: Partial<GraphNode> = {}) => {
++    await kv.set(KV.graphNodes, id, { id, name, type: "concept", properties: {}, createdAt: date(1), ...identity, ...options });
++  };
++  const relation = async (id: string, to: string, extra: Partial<GraphEdge> = {}) => {
++    const proof = await source(id + "-proof");
++    const record = { id, sourceNodeId: "alpha", targetNodeId: to, type: "depends_on", weight: 1,
++      tvalid: date(1), tcommit: date(1), createdAt: date(1), ...proof, ...extra };
++    await kv.set(KV.graphEdges, id, record);
++  };
++  await node("alpha", "Alpha", { aliases: ["Альфа"] });
++  await node("b", "B");
++  await node("c", "C");
++  return { kv, node, source, relation };
++}
++
++afterEach(() => vi.unstubAllEnvs());
++
++describe("project temporal relations", () => {
++  it("keeps valid and known cut independent and applies a late interval closure", async () => {
++    const { kv, relation } = await fixture();
++    await relation("before", "b");
++    await relation("closure", "b", { tcommit: date(15), tvalidEnd: date(10) });
++    await relation("after", "c", { tcommit: date(15), tvalid: date(10) });
++    await expect(readProjectTemporalRelations(kv, cut(12, 12))).resolves.toMatchObject({
++      status: "ready", relations: [{ id: "before" }], partialHistory: false,
++    });
++    await expect(readProjectTemporalRelations(kv, cut(10, 20))).resolves.toMatchObject({
++      status: "ready", relations: [{ id: "after" }],
++    });
++    await expect(readProjectTemporalRelations(kv, cut(9, 20))).resolves.toMatchObject({
++      status: "ready", relations: [{ id: "closure", validTo: date(10) }],
++    });
++  });
++
++  it("ignores withheld and mixed-project evidence even with shared context enabled", async () => {
++    const { kv, node, source, relation } = await fixture();
++    const foreign = await source("foreign", "Other-Project");
++    const privateSource = await source("private", "Project-A", "owner");
++    const shared = await source("shared");
++    await node("hidden", "Hidden", foreign);
++    await relation("private", "b", privateSource);
++    await relation("hidden", "hidden");
++    await relation("mixed", "c", { sourceObservationIds: [...foreign.sourceObservationIds, ...shared.sourceObservationIds],
++      sourceBindings: [...foreign.sourceBindings, ...shared.sourceBindings] });
++    await expect(readProjectTemporalRelations(kv, cut(5, 5))).resolves.toMatchObject({ status: "ready", relations: [] });
++    await expect(readProjectTemporalRelations(kv, { ...cut(5, 5), entityName: "Hidden" })).resolves.toEqual({ status: "not_found" });
++  });
++
++  it("revalidates retracted evidence, rejects ambiguous names and refuses legacy rewritten intervals", async () => {
++    const { kv, node, relation } = await fixture();
++    await relation("active", "b");
++    await relation("legacy", "c", { supersededBy: "intermediate", tvalidEnd: date(10), isLatest: false });
++    await expect(readProjectTemporalRelations(kv, cut(5, 5))).resolves.toMatchObject({
++      status: "ready", relations: [{ id: "active" }], partialHistory: true,
++    });
++    const row = await kv.get<Record<string, unknown>>(KV.memories, "active-proof");
++    await kv.set(KV.memories, "active-proof", { ...row, recordState: "retracted" });
++    await expect(readProjectTemporalRelations(kv, cut(5, 5))).resolves.toMatchObject({ status: "ready", relations: [] });
++    await node("collision", "Альфа");
++    await expect(readProjectTemporalRelations(kv, cut(5, 5))).resolves.toEqual({ status: "ambiguous" });
++    await expect(readProjectTemporalRelations(kv, { ...cut(5, 5), entityName: undefined, entityId: "alpha" }))
++      .resolves.toMatchObject({ status: "ready", entity: { id: "alpha" } });
++  });
++
++  it("reports supported undated relations without projecting them onto an effective date", async () => {
++    const { kv, relation } = await fixture();
++    await relation("observed", "b", { tcommit: undefined, tvalid: undefined, createdAt: date(9) });
++    await expect(readProjectTemporalRelations(kv, cut(1, 8))).resolves.toMatchObject({ relations: [], undatedRelations: [] });
++    await expect(readProjectTemporalRelations(kv, cut(1, 9))).resolves.toMatchObject({
++      relations: [], undatedRelations: [{ id: "observed", knownFrom: date(9) }], partialHistory: true,
++    });
++    await relation("dated", "b", { tcommit: date(9), tvalid: date(10) });
++    await expect(readProjectTemporalRelations(kv, cut(1, 10))).resolves.toMatchObject({ relations: [], undatedRelations: [] });
++  });
++
++  it("requires a real calendar instant and UTC", () => {
++    expect(parseTemporalInstant("2025-02-29T10:00:00Z")).toBeUndefined();
++    expect(parseTemporalInstant("2025-01-01")).toBeUndefined();
++    expect(parseTemporalInstant("2025-01-01T10:00:00Z")).toBe(Date.parse(date(1)));
++  });
++});

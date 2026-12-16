@@ -1,0 +1,200 @@
+--- a/src/functions/graph-index-query.ts
++++ b/src/functions/graph-index-query.ts
+@@ -35,6 +35,7 @@
+     const query = data.query ? normalizeGraphIndexText(data.query) : "";
+     const matches = (node: GraphNode) => (!data.nodeType || node.type === data.nodeType) && (!query ||
+       normalizeGraphIndexText(node.name).includes(query) ||
++      (node.aliases ?? []).some(alias => normalizeGraphIndexText(alias).includes(query)) ||
+       Object.values(node.properties ?? {}).some(value => typeof value === "string" && normalizeGraphIndexText(value).includes(query)));
+ 
+     if (data.startNodeId && !query) {
+@@ -71,34 +72,47 @@
+       }
+       fullyScanned = !reader.exhausted && !truncated;
+     } else {
+-      let cursor: string | undefined;
+-      do {
+-        const page = await reader.posting(query ? "character" : "nodes", query ? Array.from(query)[0]! : "", { cursor, limit: 64 });
+-        for (const id of page.ids) {
+-          const node = await reader.getNode(id);
+-          if (node && !node.stale && matches(node) && await current(node)) nodes.push(node);
+-        }
+-        cursor = page.cursor ?? undefined;
+-        fullyScanned = !cursor && !reader.exhausted;
+-      } while (cursor && nodes.length < offset + limit && !reader.exhausted);
+-      if (cursor) truncated = true;
++      const seen = new Set<string>();
++      const canDiscover = () => !reader.exhausted && reader.remainingReads > 1024 && reader.remainingBytes > 2 * 1024 * 1024;
++      const collect = async (kind: "name" | "character" | "nodes", key: string): Promise<boolean> => {
++        let cursor: string | undefined;
++        do {
++          if (!canDiscover() || nodes.length >= offset + limit) return false;
++          const page = await reader.posting(kind, key, { cursor, limit: 64 });
++          for (const id of page.ids) {
++            if (seen.has(id)) continue;
++            if (!canDiscover() || nodes.length >= offset + limit) return false;
++            seen.add(id);
++            const node = await reader.getNode(id);
++            if (node && !node.stale && matches(node) && await current(node)) nodes.push(node);
++          }
++          cursor = page.cursor ?? undefined;
++        } while (cursor && !reader.exhausted);
++        return !cursor && !reader.exhausted;
++      };
++      fullyScanned = (!query || await collect("name", query)) &&
++        await collect(query ? "character" : "nodes", query ? Array.from(query)[0]! : "");
++      if (!fullyScanned) truncated = true;
+     }
+ 
+     const pageNodes = nodes.slice(offset, offset + limit);
+     const ids = new Set(pageNodes.map(node => node.id));
+     if (!data.startNodeId || query) {
++      const canExpand = () => !reader.exhausted && reader.remainingReads > 512 && reader.remainingBytes > 1024 * 1024;
+       for (const node of pageNodes) {
+         let cursor: string | undefined;
+         do {
++          if (!canExpand()) { truncated = true; break; }
+           const page = await reader.posting("adjacency", node.id, { cursor, limit: 64 });
+           for (const id of page.ids) {
+             if (edges.has(id)) continue;
++            if (!canExpand()) { truncated = true; break; }
+             const edge = await reader.getEdge(id);
+             if (edge && !edge.stale && edge.isLatest !== false && ids.has(edge.sourceNodeId) && ids.has(edge.targetNodeId) && await current(edge)) edges.set(id, edge);
+           }
+           cursor = page.cursor ?? undefined;
+         } while (cursor && !reader.exhausted);
+-        if (cursor || reader.exhausted) { truncated = true; break; }
++        if (cursor || !canExpand()) { truncated = true; break; }
+       }
+     }
+     const currentNodes: GraphNode[] = [];
+--- a/src/state/graph-retrieval-index.ts
++++ b/src/state/graph-retrieval-index.ts
+@@ -420,6 +420,7 @@
+     this.maxConcurrent = boundedOption(options.maxConcurrent, 4, 8);
+   }
+   get remainingReads(): number { return Math.max(0, this.maxReads - this.reads - 2); }
++  get remainingBytes(): number { return Math.max(0, this.maxBytes - this.readBytes); }
+   async read<T>(scope: string, key: string): Promise<T | null> {
+     if (scope !== KV.graphRetrievalData) return this.readFresh<T>(scope, key);
+     const cached = this.cache.get(key);
+--- /dev/null
++++ b/test/graph-query-budget-v362.test.ts
+@@ -0,0 +1,117 @@
++import { describe, expect, it, vi } from "vitest";
++import { createGraphIndexState } from "./helpers/graph-index-state.js";
++import { initializeGraphIndex } from "../src/state/graph-retrieval-index.js";
++import { queryGraphIndex } from "../src/functions/graph-index-query.js";
++import { bindSource } from "../src/functions/source-bindings.js";
++import { KV } from "../src/state/schema.js";
++import type { GraphNode } from "../src/types.js";
++
++vi.mock("../src/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
++const date = "2026-11-14T00:00:00.000Z";
++const node = (id: string, name = id, more: Partial<GraphNode> = {}): GraphNode => ({
++  id, name, type: "project", properties: {}, sourceObservationIds: [], createdAt: date, ...more,
++});
++async function setup() {
++  const state = createGraphIndexState();
++  await initializeGraphIndex(state.kv, { status: "ready" });
++  const memory = { id: "memory", content: "AgentMemory uses a graph", type: "fact", concepts: [], files: [],
++    sessionIds: [], createdAt: date, recordState: "active" };
++  await state.kv.set(KV.memories, memory.id, memory);
++  const evidence = { sourceObservationIds: [memory.id], sourceBindings: [bindSource("memory", memory)] };
++  return { ...state, memory, evidence };
++}
++
++describe("graph query exact matches and validation budget", () => {
++  it("finds early and recent source-bound entities beyond 2,048 other nodes without exhausting fresh checks", async () => {
++    const { kv, calls, evidence } = await setup();
++    await kv.set(KV.graphNodes, "early", node("early", "AgentMemory", evidence));
++    for (let i = 0; i < 2200; i++) {
++      await kv.set(KV.graphNodes, `file-${i}`, node(`file-${i}`, `agentmemory/file-${i}`, { type: "file" }));
++    }
++    await kv.set(KV.graphNodes, "recent", node("recent", "AgentMemory", evidence));
++    calls.length = 0;
++    const result = await queryGraphIndex(kv, { query: "AgentMemory", nodeType: "project" });
++    expect(result.nodes.map(row => row.id).sort()).toEqual(["early", "recent"]);
++    expect(result.truncated).toBe(true);
++    expect(calls.some(call => call.id === "state::list")).toBe(false);
++    expect(calls.filter(call => call.id === "state::get").length).toBeLessThanOrEqual(2056);
++    calls.length = 0;
++    const recent = await queryGraphIndex(kv, { nodeType: "project" });
++    expect(recent.nodes.map(row => row.id)).toContain("recent");
++    expect(recent.truncated).toBe(true);
++    expect(calls.filter(call => call.id === "state::get").length).toBeLessThanOrEqual(2056);
++  }, 30000);
++
++  it("retains exact matches when wide substring candidates approach the byte budget", async () => {
++    const { kv, evidence } = await setup();
++    const properties = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`field${i}`, "a".repeat(500)]));
++    for (let i = 0; i < 380; i++) await kv.set(KV.graphNodes, `wide-${i}`, node(`wide-${i}`, `agentmemory-${i}`, { type: "file", properties }));
++    await kv.set(KV.graphNodes, "exact", node("exact", "AgentMemory", evidence));
++    const result = await queryGraphIndex(kv, { query: "AgentMemory", nodeType: "project" });
++    expect(result.nodes.map(row => row.id)).toEqual(["exact"]);
++    expect(result.truncated).toBe(true);
++  }, 30000);
++
++  it("ranks exact names before substring matches, deduplicates and keeps offsets stable", async () => {
++    const { kv } = await setup();
++    await kv.set(KV.graphNodes, "suffix", node("suffix", "Atlas documentation"));
++    await kv.set(KV.graphNodes, "exact", node("exact", "Atlas"));
++    await kv.set(KV.graphNodes, "prefix", node("prefix", "the Atlas project"));
++    const result = await queryGraphIndex(kv, { query: "Atlas" });
++    expect(result.nodes.map(row => row.id)).toEqual(["exact", "prefix", "suffix"]);
++    expect(result.truncated).toBe(false);
++    for (let offset = 0; offset < 3; offset++) {
++      const page = await queryGraphIndex(kv, { query: "Atlas", offset, limit: 1 });
++      expect(page.nodes.map(row => row.id)).toEqual([result.nodes[offset]!.id]);
++    }
++  });
++
++  it("keeps source validation capacity when a matching node has more than a thousand edges", async () => {
++    const { kv, evidence, calls } = await setup();
++    await kv.set(KV.graphNodes, "exact", node("exact", "Atlas", evidence));
++    await kv.set(KV.graphNodes, "other", node("other", "Elsewhere"));
++    for (let i = 0; i < 1100; i++) {
++      await kv.set(KV.graphEdges, `edge-${i}`, { id: `edge-${i}`, sourceNodeId: "exact", targetNodeId: "other",
++        type: "related_to", weight: 1, ...evidence, createdAt: date });
++    }
++    calls.length = 0;
++    const result = await queryGraphIndex(kv, { query: "Atlas" });
++    expect(result.nodes.map(row => row.id)).toEqual(["exact"]);
++    expect(result.edges).toEqual([]);
++    expect(result.truncated).toBe(true);
++    expect(calls.filter(call => call.id === "state::get").length).toBeLessThanOrEqual(2056);
++  }, 30000);
++
++  it("matches normalized exact aliases and still applies the node type", async () => {
++    const { kv, evidence } = await setup();
++    await kv.set(KV.graphNodes, "project", node("project", "Atlas", { ...evidence, aliases: ["東京", "ＡＴＬＡＳ"] }));
++    await kv.set(KV.graphNodes, "library", node("library", "東京", { ...evidence, type: "library" }));
++    expect((await queryGraphIndex(kv, { query: "東京", nodeType: "project" })).nodes.map(row => row.id)).toEqual(["project"]);
++    expect((await queryGraphIndex(kv, { query: "ＡＴＬＡＳ" })).nodes.map(row => row.id)).toEqual(["project"]);
++  });
++
++  it("does not return an exact candidate whose source is retracted during the query", async () => {
++    const { kv, store, intercept, memory, evidence } = await setup();
++    await kv.set(KV.graphNodes, "exact", node("exact", "AgentMemory", evidence));
++    let sourceReads = 0;
++    intercept(async (id, payload) => {
++      if (id === "state::get" && payload.scope === KV.memories && payload.key === memory.id && ++sourceReads === 2) {
++        store.get(KV.memories)!.set(memory.id, { ...memory, recordState: "retracted" });
++      }
++    });
++    expect((await queryGraphIndex(kv, { query: "AgentMemory" })).nodes).toEqual([]);
++    expect(sourceReads).toBeGreaterThanOrEqual(2);
++  });
++
++  it("falls back to substring and property search when no eligible exact match exists", async () => {
++    const { kv, memory, evidence } = await setup();
++    await kv.set(KV.graphNodes, "invalid", node("invalid", "Atlas", evidence));
++    await kv.set(KV.memories, memory.id, { ...memory, content: "Corrected content" });
++    await kv.set(KV.graphNodes, "other-type", node("other-type", "Atlas", { type: "library" }));
++    await kv.set(KV.graphNodes, "substring", node("substring", "Atlas manual"));
++    await kv.set(KV.graphNodes, "property", node("property", "manual", { properties: { product: "Atlas" } }));
++    const result = await queryGraphIndex(kv, { query: "Atlas", nodeType: "project" });
++    expect(result.nodes.map(row => row.id).sort()).toEqual(["property", "substring"]);
++    expect(result.truncated).toBe(false);
++  });
++});

@@ -1,0 +1,1333 @@
+diff --git a/src/functions/context.ts b/src/functions/context.ts
+--- a/src/functions/context.ts
++++ b/src/functions/context.ts
+@@ -461,7 +461,7 @@
+       const sessionsNeedingObs: number[] = [];
+       for (let i = 0; i < sessions.length; i++) {
+         const summary = summariesPerSession[i];
+-        if (summary) {
++        if (summary && activeEvidence(summary)) {
+           const content = `## ${escapeXmlText(summary.title)}\n${escapeXmlText(summary.narrative)}\nDecisions: ${summary.keyDecisions.map(escapeXmlText).join("; ")}\nFiles: ${summary.filesModified.map(escapeXmlText).join(", ")}`;
+           blocks.push({
+             type: "summary",
+diff --git a/src/functions/evict.ts b/src/functions/evict.ts
+--- a/src/functions/evict.ts
++++ b/src/functions/evict.ts
+@@ -1,3 +1,5 @@
++import { invalidateSessionSummary } from "./summary-state.js";
++import { clearSummaryParts } from "./summary-work.js";
+ import type { IIIClient } from "iii-sdk";
+ import { markCaptureEventDeleted } from "../capture/event-record.js";
+ import type {
+@@ -123,6 +125,7 @@
+       ) => withKeyedLock(`obs:${sessionId}`, async () => {
+         const current = await kv.get<CompressedObservation>(KV.observations(sessionId), selected.id);
+         if (!current || !eligible(current)) return null;
++        await invalidateSessionSummary(kv, sessionId);
+         await markCaptureEventDeleted(kv, current);
+         await kv.delete(KV.observations(sessionId), selected.id);
+         getSearchIndex().remove(selected.id);
+@@ -197,6 +200,7 @@
+                 if (!current || JSON.stringify(current) !== sessionRevision) return false;
+                 const currentObservations = await kv.list(KV.observations(session.id));
+                 if (JSON.stringify(currentObservations) !== observationsRevision) return false;
++                await clearSummaryParts(kv, session.id);
+                 await kv.delete(KV.sessions, session.id);
+                 await kv.delete(KV.summaryRepairs, session.id);
+                 return true;
+diff --git a/src/functions/export-import.ts b/src/functions/export-import.ts
+--- a/src/functions/export-import.ts
++++ b/src/functions/export-import.ts
+@@ -1,3 +1,5 @@
++import { invalidateSessionSummary, summaryCovers, summaryObservations, summaryFingerprint } from "./summary-state.js";
++import { clearSummaryParts } from "./summary-work.js";
+ import { pinGraphState } from "../state/graph-generation.js";
+ import { persistGraphRecords, validateGraphRecords } from "../state/graph-ingestion.js";
+ import type { IIIClient } from "iii-sdk";
+@@ -244,6 +246,8 @@
+       // AgentMemory. Their patch payload must round-trip byte-for-byte: normal
+       // imports deliberately add origin/session defaults and budget source
+       // material, but doing that here would create unapproved field changes.
++      // If evidence changes under an existing summary, require an explicitly
++      // current or stale replacement rather than silently rewriting exact data.
+       const exactMerge = strategy === "merge-exact";
+       const persistenceStrategy: "merge" | "replace" | "skip" = exactMerge
+         ? "merge"
+@@ -337,20 +341,18 @@
+       // Validate conflicts before mutating the rest of the import. Policy
+       // evidence is append-only: merge may add or replay identical records,
+       // but can never replace a record with different content.
+-      const policyResult = await importPolicyEvidence(kv, importData, persistenceStrategy);
+-      if (!policyResult.success) return policyResult;
+ 
+       const stats = {
+         sessions: 0,
+         observations: 0,
+         memories: 0,
+         summaries: 0,
+-        skipped: policyResult.skipped,
++        skipped: 0,
+         sourceTruncated: 0,
+         sourceOmitted: 0,
+-        outcomeReviews: policyResult.outcomeReviews,
+-        workstreamSnapshots: policyResult.workstreamSnapshots,
+-        policyEvidenceSkipped: policyResult.skipped,
++        outcomeReviews: 0,
++        workstreamSnapshots: 0,
++        policyEvidenceSkipped: 0,
+       };
+ 
+       const replaceSessions = persistenceStrategy === "replace" ? await kv.list<Session>(KV.sessions) : [];
+@@ -361,6 +363,36 @@
+       const indexMems: Memory[] = [];
+       const preflightError = await withKeyedLocks(sessionKeys, async () => {
+         const plannedObservations = new Map<string, CompressedObservation[]>();
++        const exactInvalidations = new Set<string>();
++        if (exactMerge) {
++          const suppliedSessions = new Map(importData.sessions.map(row => [row.id, row]));
++          const suppliedSummaries = new Map(importData.summaries.map(row => [row.sessionId, row]));
++          for (const id of new Set([...obsBuckets, ...suppliedSessions.keys()])) {
++            const previous = await kv.get<Session>(KV.sessions, id);
++            if (!previous || !await kv.get(KV.summaries, id)) continue;
++            const next = suppliedSessions.get(id) ?? previous;
++            const before = await kv.list<CompressedObservation>(KV.observations(id));
++            const after = new Map(before.map(row => [row.id, row]));
++            for (const row of importData.observations[id] ?? []) after.set(row.id, row);
++            const currentRows = summaryObservations([...after.values()]);
++            if (summaryFingerprint(previous, summaryObservations(before)) === summaryFingerprint(next, currentRows)) continue;
++            const supplied = suppliedSummaries.get(id);
++            if (!supplied || (!supplied.stale && !summaryCovers(next, currentRows, supplied))) {
++              return { success: false, error: `exact_import_requires_current_or_stale_summary:${id}` };
++            }
++            exactInvalidations.add(id);
++          }
++        }
++        const invalidatedSessions = new Map<string, Promise<void>>();
++        const invalidate = (id: string) => {
++          if (exactMerge && !exactInvalidations.has(id)) return Promise.resolve();
++          let pending = invalidatedSessions.get(id);
++          if (!pending) {
++            pending = invalidateSessionSummary(kv, id);
++            invalidatedSessions.set(id, pending);
++          }
++          return pending;
++        };
+         for (const [sessionId, observations] of Object.entries(importData.observations)) {
+           const existing = persistenceStrategy === "replace" ? [] : await kv.list<CompressedObservation>(KV.observations(sessionId));
+           const planned = exactMerge
+@@ -379,6 +411,12 @@
+           stats.sourceOmitted += planned.sourceOmitted;
+         }
+ 
++        const policyResult = await importPolicyEvidence(kv, importData, persistenceStrategy);
++        if (!policyResult.success) return policyResult;
++        stats.skipped = stats.policyEvidenceSkipped = policyResult.skipped;
++        stats.outcomeReviews = policyResult.outcomeReviews;
++        stats.workstreamSnapshots = policyResult.workstreamSnapshots;
++
+         if (persistenceStrategy === "replace") {
+           const existing = replaceSessions;
+           // Collect observation deletes across all sessions, then run them in
+@@ -386,6 +424,7 @@
+           // multiplies in-flight deletes to chunk-size squared.
+           const obsDeletes: Array<{ sessionId: string; obsId: string; captureKey?: string }> = [];
+           await runChunked(existing, async (session) => {
++            await clearSummaryParts(kv, session.id);
+             await kv.delete(KV.sessions, session.id);
+             await kv.delete(KV.summaryRepairs, session.id);
+             await removeSessionFromProjectIndex(
+@@ -482,6 +521,8 @@
+               return;
+             }
+           }
++          const previous = await kv.get<Session>(KV.sessions, session.id);
++          if (previous && JSON.stringify(previous) !== JSON.stringify(session)) await invalidate(session.id);
+           await kv.set(KV.sessions, session.id, session);
+           stats.sessions++;
+           await addSessionToProjectIndex(kv, session.project, {
+@@ -503,6 +544,8 @@
+                 return;
+               }
+             }
++            const previous = await kv.get<CompressedObservation>(KV.observations(sessionId), o.id);
++            if (JSON.stringify(previous) !== JSON.stringify(o) && await kv.get(KV.summaries, sessionId)) await invalidate(sessionId);
+             await kv.set(KV.observations(sessionId), o.id, o);
+             await indexObservationSession(kv, o.id, sessionId).catch(() => {});
+             stats.observations++;
+@@ -519,6 +562,11 @@
+               stats.skipped++;
+               return;
+             }
++          }
++          if (!exactMerge && invalidatedSessions.has(summary.sessionId)) {
++            const session = await kv.get<Session>(KV.sessions, summary.sessionId);
++            const rows = summaryObservations(await kv.list<CompressedObservation>(KV.observations(summary.sessionId)));
++            if (!session || !summaryCovers(session, rows, summary)) summary = { ...summary, stale: true };
+           }
+           await kv.set(KV.summaries, summary.sessionId, summary);
+           stats.summaries++;
+diff --git a/src/functions/remember.ts b/src/functions/remember.ts
+--- a/src/functions/remember.ts
++++ b/src/functions/remember.ts
+@@ -1,3 +1,4 @@
++import { invalidateSessionSummary } from "./summary-state.js";
+ import { TriggerAction, type IIIClient } from "iii-sdk";
+ import { markCaptureEventDeleted } from "../capture/event-record.js";
+ import type { Memory, Session } from "../types.js";
+@@ -309,6 +310,12 @@
+       let deleted = 0;
+       const deletedMemoryIds: string[] = [];
+       const deletedObservationIds: string[] = [];
++      const invalidatedSessions = new Set<string>();
++      const invalidate = async (sessionId: string) => {
++        if (invalidatedSessions.has(sessionId)) return;
++        await invalidateSessionSummary(kv, sessionId);
++        invalidatedSessions.add(sessionId);
++      };
+       const notFound: string[] = [];
+       const failures: Array<{ id: string; error: string }> = [];
+       let deletedSession = false;
+@@ -355,6 +362,7 @@
+           known ??
+           (await kv.get<ObservationRef>(KV.observations(sessionId), obsId));
+         if (!obs) return false;
++        await invalidate(sessionId);
+         await markCaptureEventDeleted(kv, { ...obs, id: obsId, sessionId });
+         await kv.delete(KV.observations(sessionId), obsId);
+         deletedObservationIds.push(obsId);
+@@ -409,6 +417,7 @@
+       ) {
+         const sessionId = data.sessionId;
+         await withKeyedLock(`obs:${sessionId}`, async () => {
++          if (await kv.get(KV.sessions, sessionId) || await kv.get(KV.summaries, sessionId)) await invalidate(sessionId);
+           const observations = await kv.list<ObservationRef & { id: string }>(
+             KV.observations(sessionId),
+           );
+diff --git a/src/functions/summarize.ts b/src/functions/summarize.ts
+--- a/src/functions/summarize.ts
++++ b/src/functions/summarize.ts
+@@ -1,5 +1,7 @@
+ import type { IIIClient } from "iii-sdk";
+ import { randomUUID } from "node:crypto";
++import { activeEvidence } from "./source-bindings.js";
++import { SummaryWork, summaryGroups, permanentSummaryFailure, clearSummaryParts } from "./summary-work.js";
+ import type {
+   CompressedObservation,
+   SessionSummary,
+@@ -27,17 +29,13 @@
+ import { withKeyedLock } from "../state/keyed-mutex.js";
+ import { summaryFingerprint, summaryObservations } from "./summary-state.js";
+ 
+-// Per-chunk observation budget when a session is too large to fit in one
+-// LLM call. Default ≈ 50k input tokens per chunk at ~110 tok/obs — fits
+-// comfortably in 128k-window models. Override via SUMMARIZE_CHUNK_SIZE.
++// Both count and serialized byte limits apply to native map/reduce calls.
+ const CHUNK_SIZE_DEFAULT = 400;
+ export const SUMMARY_TIMEOUT_MS = 120_000;
+ // Concurrent chunk calls share the summary deadline. Increase this for
+ // large sessions only when the configured provider supports the load.
+-const CHUNK_CONCURRENCY_DEFAULT = 6;
+-// Bail on the merged summary if more than this fraction of chunks fail
+-// to parse — a half-blind narrative is worse than a clean error.
+-const MAX_SKIP_RATIO = 0.5;
++const CHUNK_CONCURRENCY_DEFAULT = 2;
++const activeByStore = new WeakMap<StateKV, Set<string>>();
+ 
+ function getChunkSize(): number {
+   const raw = process.env.SUMMARIZE_CHUNK_SIZE;
+@@ -50,18 +48,13 @@
+   const raw = process.env.SUMMARIZE_CHUNK_CONCURRENCY;
+   if (!raw) return CHUNK_CONCURRENCY_DEFAULT;
+   const n = parseInt(raw, 10);
+-  return Number.isFinite(n) && n > 0 ? n : CHUNK_CONCURRENCY_DEFAULT;
+-}
+-
+-// One chunk call with retry-once. Returns null when both attempts fail —
+-// whether by parse failure, provider 4xx (content rejected by upstream
+-// filters), or transient network/5xx errors that didn't recover on retry.
+-// All failure modes are equivalent at this layer: the chunk is unusable,
+-// skip it and let the caller decide via the skip-ratio bailout whether
+-// the overall summary is still trustworthy. Errors that affect every
+-// chunk (auth, model down) will trip the bailout naturally.
++  return Number.isFinite(n) && n > 0 ? Math.min(n, 6) : CHUNK_CONCURRENCY_DEFAULT;
++}
++
++// Retry parse/transient errors once; cancellation and permanent rejections stop the job.
+ async function summarizeChunkWithRetry(
+-  provider: MemoryProvider,
++  work: SummaryWork,
++  session: Session,
+   chunk: CompressedObservation[],
+   sessionId: string,
+   project: string,
+@@ -70,18 +63,20 @@
+ ): Promise<SessionSummary | null> {
+   for (let attempt = 1; attempt <= 2; attempt++) {
+     try {
+-      const xml = await provider.summarize(
+-        SUMMARY_SYSTEM,
++      const xml = await work.request(
++        `map:${idx}`, summaryFingerprint(session, chunk), SUMMARY_SYSTEM,
+         buildSummaryPrompt(chunk),
+       );
+       const parsed = parseSummaryXml(xml, sessionId, project, chunk.length);
+-      if (parsed) return parsed;
++      if (parsed && SummaryOutputSchema.safeParse(parsed).success) return parsed;
+       logger.warn("Summarize chunk parse failed", {
+         sessionId,
+         chunk: `${idx + 1}/${total}`,
+         attempt,
+       });
+     } catch (err) {
++      if (work.controller.signal.aborted || permanentSummaryFailure(err) ||
++          (err instanceof Error && ["summary_yield", "source_changed"].includes(err.message))) throw err;
+       logger.warn("Summarize chunk LLM call failed", {
+         sessionId,
+         chunk: `${idx + 1}/${total}`,
+@@ -93,13 +88,10 @@
+   return null;
+ }
+ 
+-// Returns the final summary XML string. For sessions ≤ chunk size, this is
+-// a single LLM call (legacy behavior). For larger sessions, observations
+-// are split into chunks processed in parallel batches, each chunk retried
+-// once on parse failure, persistently-bad chunks skipped, and remaining
+-// partials merged via a reduce call.
++// Successful map parts are persisted before reduction and reused by native recovery.
+ async function produceSummaryXml(
+-  provider: MemoryProvider,
++  work: SummaryWork,
++  session: Session,
+   compressed: CompressedObservation[],
+   sessionId: string,
+   project: string,
+@@ -107,21 +99,17 @@
+   response: string;
+   mode: "single" | "chunked";
+   chunks: number;
+-  skipped?: number;
+ }> {
+   const chunkSize = getChunkSize();
+-  if (compressed.length <= chunkSize) {
+-    const response = await provider.summarize(
+-      SUMMARY_SYSTEM,
++  const chunks = summaryGroups(compressed, chunkSize, SUMMARY_SYSTEM, buildSummaryPrompt);
++  if (chunks.length === 1) {
++    const response = await work.request(
++      "map:0", summaryFingerprint(session, compressed), SUMMARY_SYSTEM,
+       buildSummaryPrompt(compressed),
+     );
+     return { response, mode: "single", chunks: 1 };
+   }
+ 
+-  const chunks: CompressedObservation[][] = [];
+-  for (let i = 0; i < compressed.length; i += chunkSize) {
+-    chunks.push(compressed.slice(i, i + chunkSize));
+-  }
+   const concurrency = getChunkConcurrency();
+   logger.info("Summarize chunking session", {
+     sessionId,
+@@ -141,7 +129,8 @@
+       batch.map(async (chunk, j) => {
+         const idx = batchStart + j;
+         partialByIdx[idx] = await summarizeChunkWithRetry(
+-          provider,
++          work,
++          session,
+           chunk,
+           sessionId,
+           project,
+@@ -155,18 +144,7 @@
+   const skipped = partialByIdx.filter((p) => p === null).length;
+   const partials = partialByIdx.filter((p): p is SessionSummary => p !== null);
+ 
+-  if (skipped > Math.floor(chunks.length * MAX_SKIP_RATIO)) {
+-    throw new Error(
+-      `too_many_chunks_skipped: ${skipped}/${chunks.length} chunks failed to parse after retry`,
+-    );
+-  }
+-  if (skipped > 0) {
+-    logger.warn("Summarize chunks partially skipped", {
+-      sessionId,
+-      skipped,
+-      total: chunks.length,
+-    });
+-  }
++  if (skipped > 0) throw new Error(`summary_incomplete: ${skipped}/${chunks.length}`);
+ 
+   const reduceInput = partials.map((p) => {
+     const originalIdx = partialByIdx.indexOf(p);
+@@ -176,15 +154,12 @@
+       keyDecisions: p.keyDecisions,
+       filesModified: p.filesModified,
+       concepts: p.concepts,
+-      obsRangeStart: originalIdx * chunkSize + 1,
+-      obsRangeEnd: Math.min((originalIdx + 1) * chunkSize, compressed.length),
++      obsRangeStart: 1 + chunks.slice(0, originalIdx).reduce((n, rows) => n + rows.length, 0),
++      obsRangeEnd: chunks.slice(0, originalIdx + 1).reduce((n, rows) => n + rows.length, 0),
+     };
+   });
+-  const response = await provider.summarize(
+-    REDUCE_SYSTEM,
+-    buildReducePrompt(reduceInput),
+-  );
+-  return { response, mode: "chunked", chunks: chunks.length, skipped };
++  const response = await reduceParts(work, summaryFingerprint(session, compressed), reduceInput);
++  return { response, mode: "chunked", chunks: chunks.length };
+ }
+ 
+ function stripXmlWrappers(raw: string): string {
+@@ -229,8 +204,24 @@
+   return observation.compressedAt ?? observation.timestamp;
+ }
+ 
++type ReducePart = Parameters<typeof buildReducePrompt>[0][number];
++async function reduceParts(work: SummaryWork, sourceKey: string, parts: ReducePart[], level = 0): Promise<string> {
++  const groups = summaryGroups(parts, Math.max(1, parts.length), REDUCE_SYSTEM, buildReducePrompt);
++  if (groups.length === 1) return work.request(`reduce:${level}:0`, sourceKey, REDUCE_SYSTEM, buildReducePrompt(parts));
++  if (groups.length === parts.length) throw new Error("summary_reduction_too_large");
++  const reduced: ReducePart[] = [];
++  for (const [i, group] of groups.entries()) {
++    const response = await work.request(`reduce:${level}:${i}`, sourceKey, REDUCE_SYSTEM, buildReducePrompt(group));
++    const parsed = parseSummaryXml(response, "", "", 0);
++    if (!parsed || !SummaryOutputSchema.safeParse(parsed).success) throw new Error("parse_failed");
++    reduced.push({ ...parsed, obsRangeStart: group[0].obsRangeStart, obsRangeEnd: group[group.length - 1].obsRangeEnd });
++  }
++  return reduceParts(work, sourceKey, reduced, level + 1);
++}
++
+ async function reduceWithExisting(
+-  provider: MemoryProvider,
++  work: SummaryWork,
++  sourceKey: string,
+   existing: SessionSummary,
+   delta: SessionSummary,
+   total: number,
+@@ -245,13 +236,9 @@
+     obsRangeStart,
+     obsRangeEnd,
+   });
+-  return provider.summarize(
+-    REDUCE_SYSTEM,
+-    buildReducePrompt([
+-      partial(existing, 1, existingEnd),
+-      partial(delta, existingEnd + 1, total),
+-    ]),
+-  );
++  return reduceParts(work, sourceKey, [
++    partial(existing, 1, existingEnd), partial(delta, existingEnd + 1, total),
++  ], 100);
+ }
+ 
+ export function registerSummarizeFunction(
+@@ -262,6 +249,8 @@
+ ): void {
+   registerSummaryRecoveryFunction(sdk, kv, () => !isNoopProvider(provider));
+   const lockPrefix = `summary:${randomUUID()}`;
++  const active = activeByStore.get(kv) ?? new Set<string>();
++  activeByStore.set(kv, active);
+   const summarize = async (data: { sessionId: string; force?: boolean } | undefined) => {
+       const startMs = Date.now();
+       if (!data || typeof data.sessionId !== "string" || !data.sessionId.trim()) {
+@@ -277,6 +266,7 @@
+         return { success: false, error: "session_not_found" };
+       }
+ 
++      const cacheEpoch = await kv.get(KV.summaryParts(sessionId), "epoch");
+       const observations = await kv.list<CompressedObservation>(
+         KV.observations(sessionId),
+       );
+@@ -291,7 +281,7 @@
+ 
+       const storedSummary = await kv.get<SessionSummary>(KV.summaries, sessionId);
+       const summaryRevision = JSON.stringify(storedSummary);
+-      const existing = data.force === true ? null : storedSummary;
++      const existing = data.force === true || !storedSummary || !activeEvidence(storedSummary) ? null : storedSummary;
+       const fingerprint = summaryFingerprint(session, compressed);
+       const coveredCount = existing?.observationCount ?? 0;
+       const prefixMatches = existing?.coveredFingerprint && Number.isSafeInteger(coveredCount) &&
+@@ -316,29 +306,18 @@
+         };
+       }
+ 
+-      const boundedProvider: MemoryProvider = {
+-        name: provider.name,
+-        compress: (system, prompt) => provider.compress(system, prompt),
+-        summarize: async (system, prompt) => {
+-          const remaining = SUMMARY_TIMEOUT_MS - (Date.now() - startMs);
+-          if (remaining <= 0) throw new Error("summary_timeout");
+-          let timer: ReturnType<typeof setTimeout> | undefined;
+-          try {
+-            return await Promise.race([provider.summarize(system, prompt), new Promise<never>((_, reject) => {
+-              timer = setTimeout(() => reject(new Error("summary_timeout")), remaining);
+-            })]);
+-          } finally { clearTimeout(timer); }
+-        },
+-      };
++      const work = new SummaryWork(kv, sessionId, provider, SUMMARY_TIMEOUT_MS - (Date.now() - startMs),
++        (response) => SummaryOutputSchema.safeParse(parseSummaryXml(response, sessionId, session.project, 0)).success,
++        cacheEpoch);
+       try {
+         let summary: SessionSummary | null = null;
+         let response = "";
+         let mode = "single";
+         let chunks = 1;
+-        let incomplete = false;
+         for (let attempt = 1; attempt <= 2; attempt++) {
+           const produced = await produceSummaryXml(
+-            boundedProvider,
++            work,
++            session,
+             input,
+             sessionId,
+             session.project,
+@@ -346,7 +325,6 @@
+           response = produced.response;
+           mode = incremental ? "incremental" : produced.mode;
+           chunks = produced.chunks;
+-          incomplete = (produced.skipped ?? 0) > 0;
+           if (!response || !response.trim()) {
+             logger.warn("Empty provider response on summarize", {
+               sessionId,
+@@ -365,7 +343,7 @@
+             input.length,
+           );
+           if (summary && incremental) {
+-            response = await reduceWithExisting(boundedProvider, incremental, summary, compressed.length);
++            response = await reduceWithExisting(work, fingerprint, incremental, summary, compressed.length);
+             summary = parseSummaryXml(response, sessionId, session.project, compressed.length);
+           }
+           if (summary) break;
+@@ -388,7 +366,7 @@
+           return { success: false, error: "parse_failed" };
+         }
+         summary = scrubRecord({ ...summary, observationCount: compressed.length,
+-          ...(!incomplete ? { coveredThrough, coveredFingerprint: fingerprint } : {}),
++          coveredThrough, coveredFingerprint: fingerprint,
+         });
+ 
+         const summaryForValidation = {
+@@ -419,12 +397,14 @@
+         const qualityScore = scoreSummary(summaryForValidation);
+ 
+         const published = await withKeyedLock(`obs:${sessionId}`, async () => {
++          work.controller.signal.throwIfAborted();
+           const currentSession = await kv.get<Session>(KV.sessions, sessionId);
+           if (!currentSession || currentSession.id !== sessionId) return false;
+           const currentObservations = summaryObservations(await kv.list<CompressedObservation>(KV.observations(sessionId)));
+           if (summaryFingerprint(currentSession, currentObservations) !== fingerprint ||
+               JSON.stringify(await kv.get(KV.summaries, sessionId)) !== summaryRevision) return false;
+           await kv.set(KV.summaries, sessionId, summary);
++          await clearSummaryParts(kv, sessionId);
+           return true;
+         });
+         if (!published) return { success: false, error: "source_changed" };
+@@ -452,7 +432,7 @@
+           valid: validation.valid,
+         });
+ 
+-        return { success: true, summary, qualityScore, incremental: incremental !== null, ...(incomplete ? { incomplete: true } : {}) };
++        return { success: true, summary, qualityScore, incremental: incremental !== null, progress: work.saved > 0, calls: work.calls, cacheHits: work.cacheHits };
+       } catch (err) {
+         const msg = err instanceof Error ? err.message : String(err);
+         const latencyMs = Date.now() - startMs;
+@@ -463,12 +443,17 @@
+           sessionId,
+           error: msg,
+         });
+-        return { success: false, error: msg };
+-      }
++        return { success: false, error: msg, progress: work.saved > 0, calls: work.calls, cacheHits: work.cacheHits };
++      } finally { work.close(); }
+     };
+-  sdk.registerFunction("mem::summarize", (data: { sessionId: string; force?: boolean } | undefined) =>
+-    typeof data?.sessionId === "string" && data.sessionId.trim()
+-      ? withKeyedLock(`${lockPrefix}:${data.sessionId.trim()}`, () => summarize(data))
+-      : summarize(data),
+-  );
+-}
++  sdk.registerFunction("mem::summarize", (data: { sessionId: string; force?: boolean } | undefined) => {
++    if (typeof data?.sessionId !== "string" || !data.sessionId.trim()) return summarize(data);
++    const sessionId = data.sessionId.trim();
++    return withKeyedLock(`${lockPrefix}:${sessionId}`, async () => {
++      if (active.has(sessionId) || active.size >= 2) return { success: false, error: "summary_capacity" };
++      active.add(sessionId);
++      try { return await summarize(data); }
++      finally { active.delete(sessionId); }
++    });
++  });
++}
+diff --git a/src/functions/summary-recovery.ts b/src/functions/summary-recovery.ts
+--- a/src/functions/summary-recovery.ts
++++ b/src/functions/summary-recovery.ts
+@@ -48,9 +48,10 @@
+             }
+             const remaining = observations.filter(needsCompression);
+             if (remaining.length === 0) {
+-              const result = await sdk.trigger<{ sessionId: string }, { success?: boolean; incomplete?: boolean }>({
++              const result = await sdk.trigger<{ sessionId: string }, { success?: boolean; incomplete?: boolean; progress?: boolean }>({
+                 function_id: "mem::summarize", payload: { sessionId },
+               });
++              progress ||= result?.progress === true;
+               if (!result?.success || result.incomplete) lastError = "summary_failed";
+             } else if (remaining.every((row) => !compressionRaw(row))) {
+               lastError = "source_unavailable";
+diff --git a/src/functions/summary-state.ts b/src/functions/summary-state.ts
+--- a/src/functions/summary-state.ts
++++ b/src/functions/summary-state.ts
+@@ -1,3 +1,5 @@
++import { activeEvidence } from "./source-bindings.js";
++import { clearSummaryParts } from "./summary-work.js";
+ import { createHash, randomUUID } from "node:crypto";
+ import type { CompressedObservation, Session, SessionSummary, SessionSummaryRepair } from "../types.js";
+ import type { StateKV } from "../state/kv.js";
+@@ -5,7 +7,7 @@
+ import { isKeyedLockHeld, withKeyedLock } from "../state/keyed-mutex.js";
+ 
+ export function summaryObservations(observations: CompressedObservation[]): CompressedObservation[] {
+-  return observations.filter((row) => row.title).sort((a, b) =>
++  return observations.filter((row) => row.title && activeEvidence(row)).sort((a, b) =>
+     (a.compressedAt ?? a.timestamp).localeCompare(b.compressedAt ?? b.timestamp) || a.id.localeCompare(b.id));
+ }
+ 
+@@ -17,7 +19,7 @@
+ }
+ 
+ export function summaryCovers(session: Session, observations: CompressedObservation[], summary: SessionSummary | null): boolean {
+-  return Boolean(summary?.coveredFingerprint && summary.observationCount === observations.length &&
++  return Boolean(summary && activeEvidence(summary) && summary.coveredFingerprint && summary.observationCount === observations.length &&
+     summary.coveredFingerprint === summaryFingerprint(session, observations));
+ }
+ 
+@@ -32,3 +34,11 @@
+   if (isKeyedLockHeld(`obs:${sessionId}`)) await save();
+   else await withKeyedLock(`obs:${sessionId}`, save);
+ }
++
++/** Caller holds obs:<sessionId>. Invalidate before changing evidence: failed writes stay fail-closed. */
++export async function invalidateSessionSummary(kv: StateKV, sessionId: string): Promise<void> {
++  const summary = await kv.get<SessionSummary>(KV.summaries, sessionId);
++  if (summary && !summary.stale) await kv.set(KV.summaries, sessionId, { ...summary, stale: true });
++  await clearSummaryParts(kv, sessionId);
++  await requestSummaryRefresh(kv, sessionId);
++}
+diff --git a/src/functions/summary-work.ts b/src/functions/summary-work.ts
+--- /dev/null
++++ b/src/functions/summary-work.ts
+@@ -0,0 +1,105 @@
++import { createHash, randomUUID } from "node:crypto";
++import type { MemoryProvider } from "../types.js";
++import type { StateKV } from "../state/kv.js";
++import { KV } from "../state/schema.js";
++import { withKeyedLock } from "../state/keyed-mutex.js";
++
++export const SUMMARY_INPUT_BYTES = 65_536;
++const MAX_CALLS = 24;
++type CachedPart = { id: string; fingerprint: string; response: string };
++
++/** Bound the serialized prompt, not just the number of observations. */
++export function summaryGroups<T>(items: T[], maxCount: number, system: string, render: (rows: T[]) => string): T[][] {
++  const fits = (rows: T[]) => Buffer.byteLength(system) + Buffer.byteLength(render(rows)) <= SUMMARY_INPUT_BYTES;
++  const groups: T[][] = [];
++  for (let start = 0; start < items.length;) {
++    if (!fits(items.slice(start, start + 1))) throw new Error("summary_input_too_large");
++    let low = 1, high = Math.min(maxCount, items.length - start);
++    while (low < high) {
++      const mid = Math.ceil((low + high) / 2);
++      if (fits(items.slice(start, start + mid))) low = mid;
++      else high = mid - 1;
++    }
++    groups.push(items.slice(start, start + low));
++    start += low;
++  }
++  return groups;
++}
++
++export function permanentSummaryFailure(error: unknown): boolean {
++  const status = (error as { status?: number } | null)?.status;
++  return typeof status === "number" && status >= 400 && status < 500 && ![408, 409, 429].includes(status);
++}
++
++/** Native KV progress only: stable slots cannot grow on each retry. */
++export class SummaryWork {
++  saved = 0;
++  cacheHits = 0;
++  calls = 0;
++  readonly controller = new AbortController();
++  private timer: ReturnType<typeof setTimeout>;
++  private deadline: number;
++
++  constructor(private kv: StateKV, private sessionId: string, private provider: MemoryProvider,
++    timeoutMs: number, private valid: (response: string) => boolean, private cacheEpoch: unknown) {
++    this.deadline = Date.now() + Math.max(0, timeoutMs);
++    this.timer = setTimeout(() => this.controller.abort(new Error("summary_timeout")), Math.max(0, timeoutMs));
++  }
++
++  async request(slot: string, sourceKey: string, system: string, prompt: string): Promise<string> {
++    const signal = this.controller.signal;
++    signal.throwIfAborted();
++    if (Buffer.byteLength(system) + Buffer.byteLength(prompt) > SUMMARY_INPUT_BYTES) throw new Error("summary_input_too_large");
++    const fingerprint = createHash("sha256").update(JSON.stringify([sourceKey, system, prompt])).digest("hex");
++    const cached = await this.kv.get<CachedPart>(KV.summaryParts(this.sessionId), slot);
++    if (cached?.fingerprint === fingerprint && typeof cached.response === "string" &&
++        Buffer.byteLength(cached.response) <= SUMMARY_INPUT_BYTES && this.valid(cached.response)) {
++      this.cacheHits++;
++      return cached.response;
++    }
++    signal.throwIfAborted();
++    const remaining = this.deadline - Date.now();
++    if (remaining <= 0) { this.controller.abort(new Error("summary_timeout")); signal.throwIfAborted(); }
++    if (this.calls >= MAX_CALLS) throw new Error("summary_yield");
++    this.calls++;
++    let onAbort: (() => void) | undefined;
++    try {
++      const cancelled = new Promise<never>((_, reject) => {
++        onAbort = () => reject(signal.reason);
++        signal.addEventListener("abort", onAbort, { once: true });
++      });
++      const pending = this.provider.summarizeBounded
++        ? this.provider.summarizeBounded(system, prompt, { timeoutMs: remaining, maxAttempts: 1, signal })
++        : this.provider.summarize(system, prompt);
++      const response = await Promise.race([pending, cancelled]);
++      signal.throwIfAborted();
++      if (typeof response === "string" && Buffer.byteLength(response) <= SUMMARY_INPUT_BYTES && this.valid(response)) {
++        await withKeyedLock(`obs:${this.sessionId}`, async () => {
++          signal.throwIfAborted();
++          if (!await this.kv.get(KV.sessions, this.sessionId) ||
++              JSON.stringify(await this.kv.get(KV.summaryParts(this.sessionId), "epoch") ?? null) !== JSON.stringify(this.cacheEpoch ?? null)) {
++            throw new Error("source_changed");
++          }
++          await this.kv.set<CachedPart>(KV.summaryParts(this.sessionId), slot, { id: slot, fingerprint, response });
++          this.saved++;
++        });
++      }
++      return response;
++    } finally {
++      if (onAbort) signal.removeEventListener("abort", onAbort);
++    }
++  }
++
++  close(): void {
++    clearTimeout(this.timer);
++    this.controller.abort(new Error("summary_finished"));
++  }
++}
++
++export async function clearSummaryParts(kv: StateKV, sessionId: string): Promise<void> {
++  // A concurrent, already-running model response cannot recreate deleted parts.
++  await kv.set(KV.summaryParts(sessionId), "epoch", { id: "epoch", token: randomUUID() });
++  for (const part of await kv.list<CachedPart>(KV.summaryParts(sessionId))) {
++    if (part.id !== "epoch") await kv.delete(KV.summaryParts(sessionId), part.id);
++  }
++}
+diff --git a/src/providers/fallback-chain.ts b/src/providers/fallback-chain.ts
+--- a/src/providers/fallback-chain.ts
++++ b/src/providers/fallback-chain.ts
+@@ -13,6 +13,12 @@
+ 
+   get compressBounded(): MemoryProvider["compressBounded"] {
+     const primary = this.providers[0], bounded = primary?.compressBounded;
++    return bounded ? (systemPrompt, userPrompt, options) =>
++      bounded.call(primary, systemPrompt, userPrompt, options) : undefined;
++  }
++
++  get summarizeBounded(): MemoryProvider["summarizeBounded"] {
++    const primary = this.providers[0], bounded = primary?.summarizeBounded;
+     return bounded ? (systemPrompt, userPrompt, options) =>
+       bounded.call(primary, systemPrompt, userPrompt, options) : undefined;
+   }
+diff --git a/src/providers/openai.ts b/src/providers/openai.ts
+--- a/src/providers/openai.ts
++++ b/src/providers/openai.ts
+@@ -78,11 +78,19 @@
+     return this.call(systemPrompt, userPrompt, options);
+   }
+ 
++  async summarizeBounded(systemPrompt: string, userPrompt: string,
++    options: { timeoutMs: number; maxAttempts: 1; signal: AbortSignal }): Promise<string> {
++    if (options.maxAttempts !== 1 || !Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0 || !options.signal) {
++      throw new TypeError("invalid_provider_call_bound");
++    }
++    return this.call(systemPrompt, userPrompt, options);
++  }
++
+   async summarize(systemPrompt: string, userPrompt: string): Promise<string> {
+     return this.call(systemPrompt, userPrompt);
+   }
+ 
+-  private async call(systemPrompt: string, userPrompt: string, bound?: { timeoutMs: number; maxAttempts: 1 }): Promise<string> {
++  private async call(systemPrompt: string, userPrompt: string, bound?: { timeoutMs: number; maxAttempts: 1; signal?: AbortSignal }): Promise<string> {
+     const url = buildChatUrl(this.baseUrl, this.isAzure, this.azureApiVersion);
+     const body: Record<string, unknown> = {
+       model: this.model,
+@@ -104,6 +112,7 @@
+           method: "POST",
+           headers: buildAuthHeaders(this.apiKey, this.isAzure),
+           body: JSON.stringify(body),
++          ...(bound?.signal ? { signal: bound.signal } : {}),
+         },
+         bound ? Math.min(this.timeoutMs, bound.timeoutMs) : this.timeoutMs,
+         bound ? { maxAttempts: 1 } : undefined,
+@@ -111,7 +120,7 @@
+ 
+       if (!response.ok) {
+         const text = await response.text();
+-        throw new Error(`OpenAI API error (${response.status}): ${text}`);
++        throw Object.assign(new Error(`OpenAI API error (${response.status}): ${text}`), { status: response.status });
+       }
+ 
+       const data = (await response.json()) as {
+@@ -132,6 +141,7 @@
+         `OpenAI returned unexpected response: ${JSON.stringify(data).slice(0, 200)}`,
+       );
+     } catch (err) {
++      if (bound?.signal?.aborted) throw bound.signal.reason;
+       const aborted =
+         err instanceof Error &&
+         (err.name === "AbortError" || err.name === "TimeoutError");
+diff --git a/src/providers/resilient.ts b/src/providers/resilient.ts
+--- a/src/providers/resilient.ts
++++ b/src/providers/resilient.ts
+@@ -33,6 +33,12 @@
+       this.call(() => bounded.call(this.inner, systemPrompt, userPrompt, options)) : undefined;
+   }
+ 
++  get summarizeBounded(): MemoryProvider["summarizeBounded"] {
++    const bounded = this.inner.summarizeBounded;
++    return bounded ? (systemPrompt, userPrompt, options) =>
++      this.call(() => bounded.call(this.inner, systemPrompt, userPrompt, options)) : undefined;
++  }
++
+   async summarize(systemPrompt: string, userPrompt: string): Promise<string> {
+     return this.call(() => this.inner.summarize(systemPrompt, userPrompt));
+   }
+diff --git a/src/state/schema.ts b/src/state/schema.ts
+--- a/src/state/schema.ts
++++ b/src/state/schema.ts
+@@ -7,6 +7,7 @@
+   memories: "mem:memories",
+   summaries: "mem:summaries",
+   summaryRepairs: "mem:summary:repairs",
++  summaryParts: (sessionId: string) => `mem:summary:parts:${sessionId}`,
+   config: "mem:config",
+   metrics: "mem:metrics",
+   health: "mem:health",
+diff --git a/src/types.ts b/src/types.ts
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -200,6 +200,7 @@
+   observationCount: number;
+   coveredThrough?: string;
+   coveredFingerprint?: string;
++  stale?: boolean;
+ }
+ 
+ export type HookType =
+@@ -246,6 +247,8 @@
+   compress(systemPrompt: string, userPrompt: string): Promise<string>;
+   /** Optional one-request capability; never retry or fall back to another provider. */
+   compressBounded?(systemPrompt: string, userPrompt: string, options: { timeoutMs: number; maxAttempts: 1 }): Promise<string>;
++  /** One cancellable request on the selected provider, without fallback. */
++  summarizeBounded?(systemPrompt: string, userPrompt: string, options: { timeoutMs: number; maxAttempts: 1; signal: AbortSignal }): Promise<string>;
+   summarize(systemPrompt: string, userPrompt: string): Promise<string>;
+   describeImage?(imageData: string, mimeType: string, prompt: string): Promise<string>;
+ }
+diff --git a/test/evict.test.ts b/test/evict.test.ts
+--- a/test/evict.test.ts
++++ b/test/evict.test.ts
+@@ -131,6 +131,16 @@
+ }
+ 
+ describe("mem::evict stale sessions", () => {
++  it("cleans cached content when evicting an empty stale session", async () => {
++    const sessionId = "empty-cache";
++    const kv = mockKV(storeForObservations(sessionId, []));
++    await kv.set(KV.summaryParts(sessionId), "map:0", { id: "map:0", response: "private cached content" });
++    const { sdk } = mockSdk(); registerEvictFunction(sdk as never, kv as never);
++    await sdk.trigger({ function_id: "mem::evict", payload: { dryRun: false } });
++    expect(await kv.get(KV.sessions, sessionId)).toBeNull();
++    expect((await kv.list<any>(KV.summaryParts(sessionId))).filter(row => row.response)).toEqual([]);
++  });
++
+   it("runs session recovery before deleting a stale observed session", async () => {
+     const sessionId = "ses_stale";
+     const store = storeForObservedSession(sessionId);
+diff --git a/test/export-import.test.ts b/test/export-import.test.ts
+--- a/test/export-import.test.ts
++++ b/test/export-import.test.ts
+@@ -350,6 +350,20 @@
+     )) as ExportData;
+     expect(reExported.sessions.length).toBe(exported.sessions.length);
+     expect(reExported.memories.length).toBe(exported.memories.length);
++  });
++
++  it("rejects inconsistent exact summary imports before changing stored evidence", async () => {
++    const before = await kv.get(KV.observations(testSession.id), testObs.id);
++    const beforeSummary = await kv.get(KV.summaries, testSession.id);
++    const exportData = { version: VERSION, exportedAt: new Date().toISOString(), sessions: [], memories: [],
++      observations: { [testSession.id]: [{ ...testObs, recordState: "retracted" }] }, summaries: [testSummary] };
++    const refused = await sdk.trigger("mem::import", { strategy: "merge-exact", exportData });
++    expect(refused).toMatchObject({ success: false, error: `exact_import_requires_current_or_stale_summary:${testSession.id}` });
++    expect(await kv.get(KV.observations(testSession.id), testObs.id)).toEqual(before);
++    expect(await kv.get(KV.summaries, testSession.id)).toEqual(beforeSummary);
++    const explicit = { ...testSummary, stale: true };
++    expect(await sdk.trigger("mem::import", { strategy: "merge-exact", exportData: { ...exportData, summaries: [explicit] } })).toMatchObject({ success: true });
++    expect(await kv.get(KV.summaries, testSession.id)).toEqual(explicit);
+   });
+ 
+   it("exact merge changes only supplied fields and preserves absent legacy fields", async () => {
+diff --git a/test/remember-forget-audit.test.ts b/test/remember-forget-audit.test.ts
+--- a/test/remember-forget-audit.test.ts
++++ b/test/remember-forget-audit.test.ts
+@@ -4,9 +4,6 @@
+   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+ }));
+ 
+-vi.mock("../src/state/keyed-mutex.js", () => ({
+-  withKeyedLock: <T>(_key: string, fn: () => Promise<T>) => fn(),
+-}));
+ 
+ const decrementImageRef = vi.fn(async () => {});
+ vi.mock("../src/functions/image-refs.js", () => ({ decrementImageRef }));
+diff --git a/test/session-summary-recovery.test.ts b/test/session-summary-recovery.test.ts
+--- a/test/session-summary-recovery.test.ts
++++ b/test/session-summary-recovery.test.ts
+@@ -1,3 +1,6 @@
++import { bindSource, bindingsCurrent } from "../src/functions/source-bindings.js";
++import { registerExportImportFunction } from "../src/functions/export-import.js";
++import { VERSION } from "../src/version.js";
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { registerObserveFunction } from "../src/functions/observe.js";
+ import { registerCaptureFunctions } from "../src/functions/capture.js";
+@@ -65,6 +68,7 @@
+   registerSummarizeFunction(sdk as never, kv as never, model);
+   registerSessionFinalizeFunction(sdk as never, kv as never);
+   registerRememberFunction(sdk as never, kv as never);
++  registerExportImportFunction(sdk as never, kv as never);
+   registerSessionSweepFunction(sdk as never, kv as never);
+   registerApiTriggers(sdk as never, kv as never);
+   registerEventTriggers(sdk as never, kv as never);
+@@ -89,6 +93,69 @@
+ afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
+ 
+ describe("session summary recovery", () => {
++  it("retires summary evidence after selective forget and regenerates only surviving observations", async () => {
++    const r = rig();
++    await r.observe("forget-evidence-0001", "Deleted cobalt evidence");
++    await r.observe("forget-evidence-0002", "Surviving cobalt evidence");
++    const first = await r.call("mem::summarize", { sessionId: "summary-session" });
++    const binding = bindSource("summary", first.summary);
++    expect(await bindingsCurrent([binding], r.kv.get)).toBe(true);
++    const [row] = await r.kv.list(KV.observations("summary-session"));
++    await r.call("mem::forget", { sessionId: "summary-session", observationIds: [row.id] });
++    expect(await r.kv.get(KV.summaries, "summary-session")).toMatchObject({ stale: true });
++    expect(await bindingsCurrent([binding], r.kv.get)).toBe(false);
++    expect(await r.kv.get(KV.summaryRepairs, "summary-session")).not.toBeNull();
++    const repaired = await r.call("mem::summarize", { sessionId: "summary-session" });
++    expect(repaired).toMatchObject({ success: true, summary: { observationCount: 1 } });
++    expect(repaired.summary.stale).toBeUndefined();
++    expect(vi.mocked(r.model.summarize).mock.calls.at(-1)![1]).not.toContain("Deleted cobalt evidence");
++    r.close();
++  });
++
++  it("invalidates a summary and its derived binding when an import retracts its source", async () => {
++    const r = rig();
++    await r.observe("import-retract-0001", "Original investigation");
++    const first = await r.call("mem::summarize", { sessionId: "summary-session" });
++    const binding = bindSource("summary", first.summary);
++    const [row] = await r.kv.list(KV.observations("summary-session"));
++    const imported = await r.call("mem::import", { strategy: "merge", exportData: {
++      version: VERSION, exportedAt: new Date().toISOString(), sessions: [], memories: [], summaries: [first.summary],
++      observations: { "summary-session": [{ ...row, recordState: "retracted" }] },
++    } });
++    expect(imported.success).toBe(true);
++    expect(await r.kv.get(KV.summaries, "summary-session")).toMatchObject({ stale: true });
++    expect(await bindingsCurrent([binding], r.kv.get)).toBe(false);
++    expect(await r.call("mem::summarize", { sessionId: "summary-session" })).toMatchObject({ success: false, error: "no_observations" });
++    r.close();
++  });
++
++  it("forgets cached content even when the session has no remaining observations", async () => {
++    const r = rig();
++    await r.observe("empty-forget-0001", "Original investigation");
++    const [row] = await r.kv.list(KV.observations("summary-session"));
++    await r.kv.delete(KV.observations("summary-session"), row.id);
++    await r.kv.set(KV.summaryParts("summary-session"), "map:0", { id: "map:0", response: "cached private content" });
++    await r.call("mem::forget", { sessionId: "summary-session" });
++    expect((await r.kv.list(KV.summaryParts("summary-session"))).filter(row => row.response)).toEqual([]);
++    r.close();
++  });
++
++  it("does not recreate deleted chunk progress when an in-flight model request finishes", async () => {
++    const held = deferred<string>(); const model = provider();
++    model.summarize = vi.fn(() => held.promise);
++    const r = rig(model);
++    await r.observe("forget-progress-0001", "Original investigation");
++    const task = r.call("mem::summarize", { sessionId: "summary-session" });
++    await vi.waitFor(() => expect(model.summarize).toHaveBeenCalledOnce());
++    const [row] = await r.kv.list(KV.observations("summary-session"));
++    await r.call("mem::forget", { sessionId: "summary-session", observationIds: [row.id] });
++    held.resolve(summaryXml(false));
++    expect(await task).toMatchObject({ success: false, error: "source_changed" });
++    expect((await r.kv.list(KV.summaryParts("summary-session"))).filter(row => row.response)).toEqual([]);
++    expect(await r.kv.get(KV.summaries, "summary-session")).toBeNull();
++    r.close();
++  });
++
+   it("rechecks source coverage before acknowledging a finished repair", async () => {
+     const r = rig();
+     await r.observe("ack-event-0001", "Original investigation");
+@@ -324,8 +391,8 @@
+     await r.observe("partial-event-0001", "Original investigation");
+     await r.observe("partial-event-0002", "Missing evidence");
+     const first = await r.call("mem::summarize", { sessionId: "summary-session" });
+-    expect(first).toMatchObject({ success: true, incomplete: true });
+-    expect(first.summary.coveredFingerprint).toBeUndefined();
++    expect(first).toMatchObject({ success: false, error: "summary_incomplete: 1/2", progress: true });
++    expect(await r.kv.get(KV.summaries, "summary-session")).toBeNull();
+     await r.call("api::session::end", { body: { sessionId: "summary-session", final: true } });
+     await r.flush();
+     await r.call("mem::session-finalize", { now: Date.now() + 300_000 });
+diff --git a/test/summarize-watermark.test.ts b/test/summarize-watermark.test.ts
+--- a/test/summarize-watermark.test.ts
++++ b/test/summarize-watermark.test.ts
+@@ -8,14 +8,12 @@
+   KV: {
+     sessions: "sessions",
+     summaries: "summaries",
++    summaryParts: (sessionId: string) => `summary:parts:${sessionId}`,
+     observations: (sessionId: string) => `obs:${sessionId}`,
+     audit: "audit",
+   },
+ }));
+ 
+-vi.mock("../src/eval/schemas.js", () => ({
+-  SummaryOutputSchema: {},
+-}));
+ 
+ vi.mock("../src/eval/validator.js", () => ({
+   validateOutput: () => ({ valid: true, result: { errors: [] } }),
+diff --git a/test/summarize.test.ts b/test/summarize.test.ts
+--- a/test/summarize.test.ts
++++ b/test/summarize.test.ts
+@@ -8,14 +8,12 @@
+   KV: {
+     sessions: "sessions",
+     summaries: "summaries",
++    summaryParts: (sessionId: string) => `summary:parts:${sessionId}`,
+     observations: (sessionId: string) => `obs:${sessionId}`,
+     audit: "audit",
+   },
+ }));
+ 
+-vi.mock("../src/eval/schemas.js", () => ({
+-  SummaryOutputSchema: {},
+-}));
+ 
+ vi.mock("../src/eval/validator.js", () => ({
+   validateOutput: () => ({ valid: true, result: { errors: [] } }),
+@@ -114,7 +112,7 @@
+   const c = (opts.concepts ?? []).map((x) => `<concept>${x}</concept>`).join("");
+   return `<summary>
+ <title>${opts.title}</title>
+-<narrative>${opts.narrative ?? "narrative"}</narrative>
++<narrative>${opts.narrative ?? "A valid synthetic narrative of the completed session."}</narrative>
+ <decisions>${d}</decisions>
+ <files>${f}</files>
+ <concepts>${c}</concepts>
+@@ -271,7 +269,7 @@
+     expect(stored?.title).toBe("merged");
+   });
+ 
+-  it("persistently-broken chunk is skipped, reduce still runs on remaining partials", async () => {
++  it("a failed chunk preserves successful work without paying for an incomplete reducer", async () => {
+     process.env.SUMMARIZE_CHUNK_SIZE = "100";
+     process.env.SUMMARIZE_CHUNK_CONCURRENCY = "1";
+     const provider = makeProvider([
+@@ -288,25 +286,16 @@
+ 
+     const result: any = await handler({ sessionId: "ses_skip" });
+ 
+-    expect(result.success).toBe(true);
+-    // 1 ok + (1 + 1 retry skip) + 1 ok + 1 reduce = 5 calls.
+-    expect(provider.calls).toHaveLength(5);
+-    // Reduce input should mention only 2 of 3 chunks (chunk 2 skipped) —
+-    // but the chunk indices in the reduce labels should reflect chunk 1 and 3,
+-    // preserving chronological boundaries.
+-    const reduceCall = provider.calls[4];
+-    expect(reduceCall.user).toContain("Chunk 1 of 2");
+-    expect(reduceCall.user).toContain("Chunk 2 of 2");
+-    expect(reduceCall.user).toContain("obs 1-100");        // first surviving chunk
+-    expect(reduceCall.user).toContain("obs 201-250");      // third surviving chunk (was idx 2, range 201-250)
+-    const stored: any = await kv.get("summaries", "ses_skip");
+-    expect(stored?.title).toBe("merged-with-skip");
++    expect(result).toMatchObject({ success: false, error: "summary_incomplete: 1/3", progress: true });
++    expect(provider.calls).toHaveLength(4);
++    expect(provider.calls.every(call => !call.system.includes("merging multiple"))).toBe(true);
++    expect(await kv.get("summaries", "ses_skip")).toBeNull();
+   });
+ 
+   it("too many skipped chunks bails out with a clear error", async () => {
+     process.env.SUMMARIZE_CHUNK_SIZE = "100";
+     process.env.SUMMARIZE_CHUNK_CONCURRENCY = "1";
+-    // 3 chunks, 2 fully broken → >50% skipped → bail.
++    // Any missing source chunk prevents publication.
+     const provider = makeProvider([
+       summaryXml({ title: "ok1" }),
+       "<garbage/>", "<garbage/>",
+@@ -321,10 +310,10 @@
+     const result: any = await handler({ sessionId: "ses_too_broken" });
+ 
+     expect(result.success).toBe(false);
+-    expect(result.error).toMatch(/too_many_chunks_skipped: 2\/3/);
+-  });
+-
+-  it("provider error on one chunk after retry is skipped, not propagated", async () => {
++    expect(result.error).toMatch(/summary_incomplete: 2\/3/);
++  });
++
++  it("a transient chunk failure preserves the previous summary and successful maps", async () => {
+     process.env.SUMMARIZE_CHUNK_SIZE = "100";
+     process.env.SUMMARIZE_CHUNK_CONCURRENCY = "1";
+     let i = 0;
+@@ -336,8 +325,8 @@
+         (provider as any).calls.push({ system, user });
+         i += 1;
+         if (i === 1) return summaryXml({ title: "ok1" });
+-        // chunk 2: both attempts throw (e.g. provider 400)
+-        if (i === 2 || i === 3) throw new Error("OpenAI API error (400): content rejected");
++        // chunk 2: both attempts fail transiently
++        if (i === 2 || i === 3) throw new Error("Temporary transport failure");
+         if (i === 4) return summaryXml({ title: "ok3" });
+         return summaryXml({ title: "merged-with-skip" });
+       },
+@@ -348,16 +337,15 @@
+       provider,
+     });
+ 
++    const previous = { title: "Previous accepted summary" };
++    await kv.set("summaries", "ses_net", previous);
+     const result: any = await handler({ sessionId: "ses_net" });
+-
+-    expect(result.success).toBe(true);
+-    // 1 ok + 2 fail + 1 ok + 1 reduce = 5 calls.
+-    expect((provider as any).calls.length).toBe(5);
+-    const stored: any = await kv.get("summaries", "ses_net");
+-    expect(stored?.title).toBe("merged-with-skip");
+-  });
+-
+-  it("every chunk failing on provider error trips too_many_chunks_skipped", async () => {
++    expect(result).toMatchObject({ success: false, error: "summary_incomplete: 1/3", progress: true });
++    expect(provider.calls).toHaveLength(4);
++    expect(await kv.get("summaries", "ses_net")).toEqual(previous);
++  });
++
++  it("every chunk failing on provider error trips summary_incomplete", async () => {
+     process.env.SUMMARIZE_CHUNK_SIZE = "100";
+     process.env.SUMMARIZE_CHUNK_CONCURRENCY = "1";
+     // 3 chunks, all chunk calls throw → 3/3 skipped → bail.
+@@ -379,7 +367,7 @@
+     const result: any = await handler({ sessionId: "ses_all_400" });
+ 
+     expect(result.success).toBe(false);
+-    expect(result.error).toMatch(/too_many_chunks_skipped: 3\/3/);
++    expect(result.error).toMatch(/summary_incomplete: 3\/3/);
+   });
+ 
+   it("chunks run in parallel batches according to SUMMARIZE_CHUNK_CONCURRENCY", async () => {
+diff --git a/test/summary-bounded-progress.test.ts b/test/summary-bounded-progress.test.ts
+--- /dev/null
++++ b/test/summary-bounded-progress.test.ts
+@@ -0,0 +1,142 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { InMemoryKV } from "../src/mcp/in-memory-kv.js";
++import { registerSummarizeFunction, SUMMARY_TIMEOUT_MS } from "../src/functions/summarize.js";
++import { summaryCovers, summaryObservations } from "../src/functions/summary-state.js";
++import { KV } from "../src/state/schema.js";
++import type { MemoryProvider } from "../src/types.js";
++
++vi.mock("../src/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
++const xml = '<summary><title>Verified fixture</title><narrative>A synthetic change was completed and checked. The result is available for later work.</narrative><decisions><decision>Keep verified evidence.</decision></decisions><files><file>fixture.ts</file></files><concepts><concept>verification</concept></concepts></summary>';
++
++function rig(model: MemoryProvider, kv = new InMemoryKV()) {
++  const handlers = new Map<string, (data: any) => Promise<any>>();
++  const sdk = { registerFunction: (name: string, fn: any) => handlers.set(name, fn),
++    trigger: async ({ function_id, payload }: any) => handlers.get(function_id)?.(payload) };
++  registerSummarizeFunction(sdk as never, kv as never, model);
++  return { kv, run: (id = "session") => handlers.get("mem::summarize")!({ sessionId: id }) };
++}
++
++async function seed(kv: InMemoryKV, count: number, id = "session", size = 100) {
++  const session = { id, project: "fixture", agentId: "agent", agentInstanceId: "instance",
++    status: "completed", cwd: "/fixture", startedAt: "2026-11-14T00:00:00Z" };
++  await kv.set(KV.sessions, id, session);
++  for (let i = 0; i < count; i++) await kv.set(KV.observations(id), "obs-" + i, {
++    id: "obs-" + i, sessionId: id, project: "fixture", agentId: "agent", agentInstanceId: "instance",
++    type: "decision", title: "Decision " + i, narrative: "e".repeat(size), facts: ["Verified fixture"],
++    concepts: [], files: [], timestamp: "2026-11-14T00:00:00Z", recordState: "active",
++  });
++  return session;
++}
++
++afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
++
++describe("bounded native summary progress", () => {
++  it("invalidates coverage when an observation is retracted", async () => {
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async () => xml) };
++    const r = rig(model); const session = await seed(r.kv, 1);
++    expect((await r.run()).success).toBe(true);
++    const summary = await r.kv.get<any>(KV.summaries, session.id);
++    const row = await r.kv.get<any>(KV.observations(session.id), "obs-0");
++    const current = summaryObservations([{ ...row, recordState: "retracted" }]);
++    expect(current).toEqual([]);
++    expect(summaryCovers(session as never, current, summary)).toBe(false);
++  });
++
++  it("retains completed chunks across a reducer failure and worker restart", async () => {
++    vi.stubEnv("SUMMARIZE_CHUNK_SIZE", "1");
++    let maps = 0, reductions = 0;
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async (system: string) => {
++      if (system.includes("merging multiple")) { if (++reductions === 1) throw Error("synthetic reducer failure"); }
++      else maps++;
++      return xml;
++    }) };
++    const first = rig(model); await seed(first.kv, 3);
++    expect((await first.run()).success).toBe(false);
++    expect(await first.kv.get(KV.summaries, "session")).toBeNull();
++    expect(maps).toBe(3);
++    const restarted = rig(model, first.kv);
++    expect((await restarted.run()).success).toBe(true);
++    expect(maps).toBe(3);
++  });
++
++  it("invalidates only changed source chunks after an interrupted reduction", async () => {
++    vi.stubEnv("SUMMARIZE_CHUNK_SIZE", "1");
++    let maps = 0, reductions = 0;
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async (system: string) => {
++      if (system.includes("merging multiple")) { if (++reductions === 1) throw Error("synthetic reducer failure"); }
++      else maps++;
++      return xml;
++    }) };
++    const r = rig(model); await seed(r.kv, 3); await r.run();
++    const changed = await r.kv.get<any>(KV.observations("session"), "obs-0");
++    await r.kv.set(KV.observations("session"), "obs-0", { ...changed, narrative: "Corrected source" });
++    expect((await rig(model, r.kv).run()).success).toBe(true);
++    expect(maps).toBe(4);
++  });
++
++  it("bounds serialized map prompts as well as observation counts", async () => {
++    const prompts: number[] = [];
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async (system: string, prompt: string) => {
++      prompts.push(Buffer.byteLength(system) + Buffer.byteLength(prompt)); return xml;
++    }) };
++    const r = rig(model); await seed(r.kv, 300, "session", 2000);
++    expect((await r.run()).success).toBe(true);
++    expect(Math.max(...prompts)).toBeLessThanOrEqual(65536);
++    expect(prompts.length).toBeGreaterThan(2);
++  });
++
++  it("aborts the bounded provider at the job deadline without starting another attempt", async () => {
++    vi.useFakeTimers();
++    let aborted = 0;
++    const model: any = { name: "fixture", compress: vi.fn(), summarize: vi.fn(() => new Promise(() => {})),
++      summarizeBounded: vi.fn((_system: string, _prompt: string, options: any) => new Promise((_resolve, reject) => {
++        options.signal.addEventListener("abort", () => { aborted++; reject(options.signal.reason); }, { once: true });
++      })) };
++    const r = rig(model); await seed(r.kv, 1);
++    const pending = r.run();
++    for (let i = 0; i < 12; i++) await Promise.resolve();
++    await vi.advanceTimersByTimeAsync(SUMMARY_TIMEOUT_MS + 1);
++    expect((await pending).success).toBe(false);
++    expect(aborted).toBe(1);
++    expect(model.summarizeBounded).toHaveBeenCalledOnce();
++    expect(model.summarize).not.toHaveBeenCalled();
++  });
++
++  it("applies one admission limit to direct and recovery summary entry points", async () => {
++    const release: Array<() => void> = [];
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(() => new Promise<string>(resolve => release.push(() => resolve(xml)))) };
++    const r = rig(model);
++    for (const id of ["a", "b", "c"]) await seed(r.kv, 1, id);
++    const a = r.run("a"), b = r.run("b"), c = r.run("c");
++    await vi.waitFor(() => expect(model.summarize.mock.calls.length).toBeGreaterThanOrEqual(2));
++    const admitted = model.summarize.mock.calls.length;
++    release.forEach(done => done());
++    const outcomes = await Promise.all([a, b, c]);
++    expect(admitted).toBe(2);
++    expect(outcomes[2]).toMatchObject({ success: false, error: "summary_capacity" });
++  });
++
++  it("resumes at the native call budget without resending completed map requests", async () => {
++    vi.stubEnv("SUMMARIZE_CHUNK_SIZE", "1");
++    let maps = 0;
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async (system: string) => {
++      if (!system.includes("merging multiple")) maps++;
++      return xml;
++    }) };
++    const first = rig(model); await seed(first.kv, 50);
++    expect(await first.run()).toMatchObject({ success: false, error: "summary_yield", calls: 24, progress: true });
++    expect(await rig(model, first.kv).run()).toMatchObject({ success: false, error: "summary_yield", calls: 24, progress: true });
++    expect(await rig(model, first.kv).run()).toMatchObject({ success: true });
++    expect(maps).toBe(50);
++  });
++
++  it("does not retry permanent provider rejections within a chunk", async () => {
++    vi.stubEnv("SUMMARIZE_CHUNK_SIZE", "1");
++    const model = { name: "fixture", compress: vi.fn(), summarize: vi.fn(async () => {
++      throw Object.assign(Error("synthetic unauthorized"), { status: 401 });
++    }) };
++    const r = rig(model); await seed(r.kv, 2);
++    expect((await r.run()).success).toBe(false);
++    expect(model.summarize.mock.calls.length).toBeLessThanOrEqual(2);
++  });
++});
+diff --git a/test/summary-provider-budget.test.ts b/test/summary-provider-budget.test.ts
+--- /dev/null
++++ b/test/summary-provider-budget.test.ts
+@@ -0,0 +1,46 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { OpenAIProvider } from "../src/providers/openai.js";
++import { ResilientProvider } from "../src/providers/resilient.js";
++import { FallbackChainProvider } from "../src/providers/fallback-chain.js";
++
++afterEach(() => vi.unstubAllGlobals());
++describe("native cancellable summary provider", () => {
++  it("makes one physical attempt through wrappers and preserves permanent HTTP status", async () => {
++    const fetcher = vi.fn(async () => new Response("synthetic unauthorized", { status: 401 }));
++    vi.stubGlobal("fetch", fetcher);
++    const fallback = { name: "forbidden-fallback", compress: vi.fn(), summarize: vi.fn() };
++    const provider = new ResilientProvider(new FallbackChainProvider([
++      new OpenAIProvider("synthetic-key", "fixture", 500, "http://127.0.0.1:1"), fallback,
++    ]));
++    await expect(provider.summarizeBounded!("system", "fixture", {
++      timeoutMs: 1000, maxAttempts: 1, signal: new AbortController().signal,
++    })).rejects.toMatchObject({ status: 401 });
++    expect(fetcher).toHaveBeenCalledOnce();
++    expect(fallback.summarize).not.toHaveBeenCalled();
++  });
++
++  it("does not hide HTTP retries inside one bounded request", async () => {
++    const fetcher = vi.fn(async () => new Response("synthetic busy", { status: 503 }));
++    vi.stubGlobal("fetch", fetcher);
++    const provider = new OpenAIProvider("synthetic-key", "fixture", 500, "http://127.0.0.1:1");
++    await expect(provider.summarizeBounded("system", "fixture", {
++      timeoutMs: 1000, maxAttempts: 1, signal: new AbortController().signal,
++    })).rejects.toMatchObject({ status: 503 });
++    expect(fetcher).toHaveBeenCalledOnce();
++  });
++
++  it("cancels the actual fetch signal when the summary job is cancelled", async () => {
++    let received: AbortSignal | undefined;
++    vi.stubGlobal("fetch", vi.fn((_url, init) => new Promise((_resolve, reject) => {
++      received = init.signal;
++      received!.addEventListener("abort", () => reject(received!.reason), { once: true });
++    })));
++    const provider = new OpenAIProvider("synthetic-key", "fixture", 500, "http://127.0.0.1:1");
++    const controller = new AbortController();
++    const pending = provider.summarizeBounded("system", "fixture", { timeoutMs: 1000, maxAttempts: 1, signal: controller.signal });
++    const assertion = expect(pending).rejects.toThrow("summary_timeout");
++    controller.abort(new Error("summary_timeout"));
++    await assertion;
++    expect(received!.aborted).toBe(true);
++  });
++});

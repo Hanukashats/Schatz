@@ -1,0 +1,17 @@
+name: agi-space-brain
+services:
+  memory:
+    build: ./memory
+    ports:
+      - "127.0.0.1:${BRAIN_MEMORY_PORT:-13111}:3111"
+    environment:
+      AGENTMEMORY_SHARED_CONTEXT: "true"
+      AGENTMEMORY_PROJECT_NAME: demo
+    volumes:
+      - episodes:/data
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+volumes:
+  episodes:

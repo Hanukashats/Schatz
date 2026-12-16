@@ -1,0 +1,549 @@
+diff --git a/src/cli.ts b/src/cli.ts
+--- a/src/cli.ts
++++ b/src/cli.ts
+@@ -89,7 +89,7 @@
+   engineStateConfigPaths,
+   renderEngineConfig,
+ } from "./cli/engine-config.js";
+-import { SHUTDOWN_HARD_EXIT_MS, registerStartupCleanup, runStartupCleanup } from "./shutdown.js";
++import { workerShutdownHardExitMs, registerStartupCleanup, runStartupCleanup } from "./shutdown.js";
+ import { consoleArgs, defaultConsolePort, parseConsoleArgs } from "./cli/console.js";
+ import { processStatIsRunning } from "./cli/process-state.js";
+ import { renderSplash } from "./cli/splash.js";
+@@ -3436,7 +3436,7 @@
+ // Shared worker-reap: SIGTERM with a grace window sized for the worker's
+ // shutdown flush (index snapshots land via the engine, so the worker must
+ // die before the engine does, with time to commit).
+-async function waitForEngineFlush(): Promise<void> {
++function configuredEngineFlushWaitMs(): number {
+   let stateBackend: "file" | "redis" = "file";
+   try {
+     stateBackend = getStateBackend();
+@@ -3448,7 +3448,15 @@
+       configTexts.push(readFileSync(path, "utf-8"));
+     } catch {}
+   }
+-  const waitMs = engineFlushWaitMs(stateBackend, configTexts);
++  return engineFlushWaitMs(stateBackend, configTexts);
++}
++
++function workerStopGraceMs(): number {
++  return workerShutdownHardExitMs(configuredEngineFlushWaitMs()) + 1000;
++}
++
++async function waitForEngineFlush(): Promise<void> {
++  const waitMs = configuredEngineFlushWaitMs();
+   if (waitMs <= 0) return;
+   const s = p.spinner();
+   s.start(`Waiting ${(waitMs / 1000).toFixed(1)}s for iii-engine to write state to disk...`);
+@@ -3456,7 +3464,7 @@
+   s.stop("iii-engine state flush window passed");
+ }
+ 
+-async function stopWorkerPid(pid: number, graceMs: number): Promise<boolean> {
++async function stopWorkerPid(pid: number, graceMs = workerStopGraceMs()): Promise<boolean> {
+   const s = p.spinner();
+   s.start(`Stopping agentmemory worker (pid ${pid})... [flushing state]`);
+   const ok = await signalAndWait(pid, "SIGTERM", graceMs);
+@@ -3487,7 +3495,7 @@
+   }
+ 
+   if (workerPid) {
+-    if (!(await stopWorkerPid(workerPid, 5000))) {
++    if (!(await stopWorkerPid(workerPid))) {
+       return {
+         ok: false,
+         reason: `worker pid ${workerPid} could not be stopped; no engine or files were removed`,
+@@ -3586,7 +3594,7 @@
+   const resolvedState = persistDockerInspection(state, inspection);
+ 
+   const workerPid = readWorkerPidfile();
+-  if (workerPid && !(await stopWorkerPid(workerPid, 5000))) {
++  if (workerPid && !(await stopWorkerPid(workerPid))) {
+     p.log.error("The agentmemory worker could not be stopped; Docker ownership state was preserved.");
+     process.exit(1);
+   }
+@@ -3704,7 +3712,7 @@
+       // instead of preserving for manual cleanup.
+       const s = p.spinner();
+       s.start(`Stopping orphaned agentmemory worker (pid ${workerPid})...`);
+-      const ok = await signalAndWait(workerPid, "SIGTERM", SHUTDOWN_HARD_EXIT_MS + 1000);
++      const ok = await signalAndWait(workerPid, "SIGTERM", workerStopGraceMs());
+       s.stop(ok ? `Stopped worker pid ${workerPid}` : `Failed to stop worker pid ${workerPid}`);
+       clearEnginePidfile();
+       clearEngineState();
+@@ -3769,10 +3777,10 @@
+   // to flush BM25/vector snapshots + audit rows. Killing iii first
+   // leaves those writes with no engine to land on, and the index +
+   // observations end up as in-memory state the iii process never
+-  // persists. Worker SIGTERM grace bumped 3s -> 5s to give a large
+-  // index a real chance to commit before the engine goes away.
++  // persists. Worker grace includes its bounded flush stages and full native
++  // file persistence window so SIGKILL cannot shorten that window.
+   for (const pid of workerCandidates) {
+-    if (!(await stopWorkerPid(pid, SHUTDOWN_HARD_EXIT_MS + 1000))) allStopped = false;
++    if (!(await stopWorkerPid(pid))) allStopped = false;
+   }
+   if (workerCandidates.size > 0 && [...candidates].some((pid) => !workerCandidates.has(pid))) {
+     await waitForEngineFlush();
+diff --git a/src/index.ts b/src/index.ts
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -34,10 +34,10 @@
+ import type { SearchLayer } from "./state/search-layer.js";
+ import { HybridSearch } from "./state/hybrid-search.js";
+ import { IndexPersistence } from "./state/index-persistence.js";
+-import { SHUTDOWN_FLUSH_TIMEOUT_MS, SHUTDOWN_HARD_EXIT_MS, runStartupCleanup, settleWithin } from "./shutdown.js";
++import { SHUTDOWN_FLUSH_TIMEOUT_MS, createWorkerShutdown, runStartupCleanup, settleWithin } from "./shutdown.js";
+ import { registerPrivacyFunction, withWriteScrubbing } from "./functions/privacy.js";
+ import { registerObserveFunction } from "./functions/observe.js";
+-import { registerCaptureFunctions } from "./functions/capture.js";
++import { registerCaptureFunctions, serverDurableAfterMs } from "./functions/capture.js";
+ import { seedViewerStreamTracker } from "./state/viewer-stream.js";
+ import { registerImageQuotaCleanup } from "./functions/image-quota-cleanup.js";
+ import { registerVisionSearchFunctions } from "./functions/vision-search.js";
+@@ -752,42 +752,40 @@
+     bootLog(`Auto-consolidation: enabled (every ${consolidationIntervalMs / 60000}m)`);
+   }
+ 
+-  const shutdown = async () => {
+-    console.log(`\n[agentmemory] Shutting down...`);
+-    const hardExit = setTimeout(async () => {
+-      console.warn(
+-        `[agentmemory] Shutdown still blocked after ${SHUTDOWN_HARD_EXIT_MS}ms; exiting now.`,
+-      );
+-      clearWorkerPidfile();
+-      process.exit(await runStartupCleanup(1).catch(() => 1));
+-    }, SHUTDOWN_HARD_EXIT_MS);
+-    hardExit.unref();
+-    healthMonitor.stop();
+-    dedupMap.stop();
+-    capture.stop();
+-    clearInterval(sessionFinalizeTimer);
+-    await settleWithin(graphIndexMigration.stop(), SHUTDOWN_FLUSH_TIMEOUT_MS);
+-    indexPersistence.stop();
+-    const viewerClosed = new Promise<void>((resolve) =>
+-      viewerServer.close(() => resolve()),
+-    );
+-    viewerServer.closeAllConnections();
+-    await viewerClosed;
+-    const flushed = await settleWithin(
+-      indexPersistence.save(),
+-      SHUTDOWN_FLUSH_TIMEOUT_MS,
+-    );
+-    if (!flushed) {
+-      console.warn(
+-        `[agentmemory] Search index flush did not finish within ${SHUTDOWN_FLUSH_TIMEOUT_MS}ms; the engine is probably gone. Observations are already in the engine's state store and the index reconciles them on the next boot.`,
+-      );
+-    }
+-    await settleWithin(sdk.shutdown(), SHUTDOWN_FLUSH_TIMEOUT_MS).catch((err) => {
+-      console.warn(`[agentmemory] SDK shutdown failed:`, err);
+-    });
+-    clearWorkerPidfile();
+-    process.exit(await runStartupCleanup(0).catch(() => 1));
+-  };
++  const shutdown = createWorkerShutdown({
++    // Reuse capture's native persisted/runtime config resolution. Its file
++    // window equals engineFlushWaitMs; Redis needs no engine persistence wait.
++    engineFlushWaitMs: () => kv.backend === "redis" ? 0 : serverDurableAfterMs(),
++    clearPid: clearWorkerPidfile,
++    cleanup: runStartupCleanup,
++    exit: (code) => { process.exit(code); },
++    warn: (message) => console.warn(message),
++    onStart: () => console.log(`\n[agentmemory] Shutting down...`),
++    drain: async () => {
++      let complete = true;
++      try {
++        healthMonitor.stop();
++        dedupMap.stop();
++        capture.stop();
++        clearInterval(sessionFinalizeTimer);
++        complete = await settleWithin(graphIndexMigration.stop(), SHUTDOWN_FLUSH_TIMEOUT_MS) && complete;
++        indexPersistence.stop();
++        const viewerClosed = new Promise<void>((resolve) => viewerServer.close(() => resolve()));
++        viewerServer.closeAllConnections();
++        complete = await settleWithin(viewerClosed, SHUTDOWN_FLUSH_TIMEOUT_MS) && complete;
++        const flushed = await settleWithin(indexPersistence.save(), SHUTDOWN_FLUSH_TIMEOUT_MS);
++        if (!flushed) {
++          console.warn(`[agentmemory] Search index flush did not finish within ${SHUTDOWN_FLUSH_TIMEOUT_MS}ms; the index will reconcile on the next boot.`);
++        }
++        complete = flushed && complete;
++      } finally {
++        // Disconnect even when a preceding flush rejects so the persistence
++        // window follows the worker's final engine-bound writes.
++        complete = await settleWithin(sdk.shutdown(), SHUTDOWN_FLUSH_TIMEOUT_MS) && complete;
++      }
++      if (!complete) throw new Error("worker_shutdown_drain_incomplete");
++    },
++  });
+   process.on("SIGINT", shutdown);
+   process.on("SIGTERM", shutdown);
+ }
+diff --git a/src/mcp/server.ts b/src/mcp/server.ts
+--- a/src/mcp/server.ts
++++ b/src/mcp/server.ts
+@@ -709,10 +709,11 @@
+               return {
+                 status_code: 200,
+                 body: {
++                  isError: true,
+                   content: [
+                     {
+                       type: "text",
+-                      text: "Knowledge graph not enabled. Set GRAPH_EXTRACTION_ENABLED=true",
++                      text: "Knowledge graph request failed. Check service and graph index status.",
+                     },
+                   ],
+                 },
+diff --git a/src/shutdown.ts b/src/shutdown.ts
+--- a/src/shutdown.ts
++++ b/src/shutdown.ts
+@@ -1,5 +1,66 @@
+ export const SHUTDOWN_FLUSH_TIMEOUT_MS = 4000;
+ export const SHUTDOWN_HARD_EXIT_MS = 8000;
++
++/** Four sequential bounded drain stages, followed by the native engine window
++ * and the existing cleanup allowance. The CLI must allow this full budget. */
++export function workerShutdownHardExitMs(engineFlushWaitMs: number): number {
++  return 4 * SHUTDOWN_FLUSH_TIMEOUT_MS + engineFlushWaitMs + SHUTDOWN_HARD_EXIT_MS;
++}
++
++interface WorkerShutdownOptions {
++  drain: () => Promise<void>;
++  engineFlushWaitMs: number | (() => number);
++  cleanup: (exitCode: number) => Promise<number>;
++  clearPid: () => void;
++  exit: (exitCode: number) => void;
++  warn?: (message: string) => void;
++  onStart?: () => void;
++}
++
++/** Keep iii alive after the worker's final writes; this is its native periodic
++ * persistence window, not a new store or an fsync acknowledgement. */
++export function createWorkerShutdown(options: WorkerShutdownOptions): () => Promise<void> {
++  let pending: Promise<void> | undefined;
++  return () => {
++    pending ??= Promise.resolve().then(async () => {
++      const engineFlushWaitMs = typeof options.engineFlushWaitMs === "function"
++        ? options.engineFlushWaitMs() : options.engineFlushWaitMs;
++      let exited = false;
++      const finish = (code: number) => {
++        if (exited) return;
++        exited = true;
++        options.clearPid();
++        options.exit(code);
++      };
++      const deadlineMs = workerShutdownHardExitMs(engineFlushWaitMs);
++      const hardExit = setTimeout(() => {
++        options.warn?.(`[agentmemory] Shutdown still blocked after ${deadlineMs}ms; exiting now.`);
++        finish(1);
++      }, deadlineMs);
++      // Keep the process alive even if a hung drain/cleanup owns no handles.
++      // Success clears this watchdog; failure must reach the explicit exit.
++      try {
++        options.onStart?.();
++        let exitCode = 0;
++        try { await options.drain(); }
++        catch {
++          exitCode = 1;
++          options.warn?.("[agentmemory] Worker drain did not complete; allowing the engine persistence window before exit.");
++        }
++        if (exited) return;
++        // Start the full window only after final writes and SDK disconnect.
++        // Even a failed final flush may follow already acknowledged mutations.
++        if (engineFlushWaitMs > 0) {
++          await new Promise((resolve) => setTimeout(resolve, engineFlushWaitMs));
++        }
++        if (exited) return;
++        const code = await options.cleanup(exitCode).catch(() => 1);
++        finish(code);
++      } finally { clearTimeout(hardExit); }
++    });
++    return pending;
++  };
++}
+ 
+ interface StartupCleanup {
+   cleanup: () => Promise<void>;
+diff --git a/src/triggers/api.ts b/src/triggers/api.ts
+--- a/src/triggers/api.ts
++++ b/src/triggers/api.ts
+@@ -189,13 +189,14 @@
+   };
+ }
+ 
+-function graphDisabledResponse(): Response {
+-  return flagDisabledResponse({
+-    error: "Knowledge graph not enabled",
+-    flag: "GRAPH_EXTRACTION_ENABLED",
+-    enableHow: "Set GRAPH_EXTRACTION_ENABLED=true and restart. Requires an LLM provider key.",
+-    docsHref: "https://github.com/rohitg00/agentmemory#knowledge-graph",
+-  });
++function graphUnavailableResponse(): Response {
++  return {
++    status_code: 503,
++    body: {
++      code: "graph_unavailable",
++      error: "Knowledge graph request failed. Check service and graph index status.",
++    },
++  };
+ }
+ 
+ function consolidationDisabledResponse(): Response {
+@@ -2677,7 +2678,7 @@
+         const result = await sdk.trigger({ function_id: "mem::graph-query", payload });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2695,7 +2696,7 @@
+         const result = await sdk.trigger({ function_id: "mem::graph-stats", payload: {} });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2745,7 +2746,7 @@
+         });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2766,7 +2767,7 @@
+         });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2834,7 +2835,7 @@
+         const result = await sdk.trigger({ function_id: "mem::graph-extract", payload: req.body });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2895,7 +2896,7 @@
+           },
+         };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+@@ -2932,7 +2933,7 @@
+         });
+         return { status_code: 200, body: result };
+       } catch {
+-        return graphDisabledResponse();
++        return graphUnavailableResponse();
+       }
+     },
+   );
+diff --git a/test/graph-error-contract-v35.test.ts b/test/graph-error-contract-v35.test.ts
+new file mode 100644
+--- /dev/null
++++ b/test/graph-error-contract-v35.test.ts
+@@ -0,0 +1,56 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { registerApiTriggers } from "../src/triggers/api.js";
++import { registerMcpEndpoints } from "../src/mcp/server.js";
++import { InMemoryKV } from "../src/mcp/in-memory-kv.js";
++
++type Handler = (request: unknown) => Promise<{status_code: number; body: Record<string, any>}>;
++function setup(fail = true) {
++  vi.stubEnv("GRAPH_EXTRACTION_ENABLED", "false");
++  vi.stubEnv("AGENTMEMORY_TOOLS", "all");
++  const handlers = new Map<string, Handler>();
++  const kv = new InMemoryKV(undefined);
++  const result = { nodes: [], edges: [], totalNodes: 0, totalEdges: 0 };
++  const trigger = vi.fn(async () => {
++    if (fail) throw new Error("SYNTHETIC_INTERNAL_CREDENTIAL_DO_NOT_DISCLOSE");
++    return result;
++  });
++  const sdk = { registerFunction: (id: string, handler: Handler) => handlers.set(id, handler),
++    registerTrigger: () => {}, on: () => {}, trigger };
++  registerApiTriggers(sdk as never, kv as never, "synthetic-graph-token");
++  registerMcpEndpoints(sdk as never, kv as never, "synthetic-graph-token");
++  const headers = { authorization: "Bearer synthetic-graph-token" };
++  return { handlers, headers, result, trigger };
++}
++
++afterEach(() => vi.unstubAllEnvs());
++describe("graph transport failures do not imply disabled LLM extraction", () => {
++  it.each(["api::graph-query", "api::graph-stats"])("%s reports unavailable without enabling advice or private error", async (name) => {
++    const { handlers, headers } = setup();
++    const response = await handlers.get(name)!({ headers, body: { query: "synthetic" } });
++    expect(response.status_code).toBe(503);
++    expect(response.body.code).toBe("graph_unavailable");
++    expect(JSON.stringify(response.body)).not.toMatch(/GRAPH_EXTRACTION_ENABLED|not enabled|SYNTHETIC_INTERNAL_CREDENTIAL/);
++  });
++  it("MCP marks an actual query error as error content without suggesting LLM enablement", async () => {
++    const { handlers, headers } = setup();
++    const response = await handlers.get("mcp::tools::call")!({ headers, body: { name: "memory_graph_query", arguments: { query: "synthetic" } } });
++    expect(response.status_code).toBe(200);
++    expect(response.body.isError).toBe(true);
++    expect(response.body.content[0].text).toMatch(/request failed/i);
++    expect(JSON.stringify(response.body)).not.toMatch(/GRAPH_EXTRACTION_ENABLED|not enabled|SYNTHETIC_INTERNAL_CREDENTIAL/);
++  });
++  it("structural graph reads still succeed with LLM extraction off", async () => {
++    const { handlers, headers, result } = setup(false);
++    const rest = await handlers.get("api::graph-query")!({ headers, body: { query: "synthetic" } });
++    const mcp = await handlers.get("mcp::tools::call")!({ headers, body: { name: "memory_graph_query", arguments: { query: "synthetic" } } });
++    expect(rest).toEqual({ status_code: 200, body: result });
++    expect(mcp.body.isError).not.toBe(true);
++    expect(JSON.parse(mcp.body.content[0].text)).toEqual(result);
++  });
++  it("unauthenticated graph requests never reach the engine", async () => {
++    const { handlers, trigger } = setup();
++    const response = await handlers.get("api::graph-query")!({ headers: {}, body: { query: "synthetic" } });
++    expect(response.status_code).toBe(401);
++    expect(trigger).not.toHaveBeenCalled();
++  });
++});
+diff --git a/test/worker-shutdown-durability-v35.test.ts b/test/worker-shutdown-durability-v35.test.ts
+new file mode 100644
+--- /dev/null
++++ b/test/worker-shutdown-durability-v35.test.ts
+@@ -0,0 +1,128 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import * as shutdown from "../src/shutdown.js";
++
++beforeEach(() => vi.useFakeTimers());
++afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
++
++function harness(drain: () => Promise<void>, waitMs: number | (() => number), cleanup = vi.fn(async (code: number) => code)) {
++  const exit = vi.fn();
++  const clearPid = vi.fn();
++  const onStart = vi.fn();
++  const handler = (shutdown as any).createWorkerShutdown({ drain, engineFlushWaitMs: waitMs,
++    cleanup, clearPid, exit, onStart, warn: vi.fn() });
++  return { handler, exit, clearPid, cleanup, onStart };
++}
++
++describe("worker graceful shutdown durability", () => {
++  it.each(["summary correction", "observation retraction"])("keeps the engine alive until the final %s is saved", async (lastWrite) => {
++    let memory = "old";
++    let disk = "old";
++    const engineTimer = setInterval(() => { disk = memory; }, 2000);
++    const f = harness(async () => {
++      await new Promise((resolve) => setTimeout(resolve, 1200));
++      memory = lastWrite;
++    }, 3500);
++    f.exit.mockImplementation(() => clearInterval(engineTimer));
++    const done = f.handler();
++    await vi.advanceTimersByTimeAsync(4699);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    await done;
++    expect(disk).toBe(lastWrite);
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(0);
++  });
++
++  it("does not consume the engine window while slow sequential flushes are running", async () => {
++    const f = harness(async () => {
++      for (const ms of [3500, 3000, 3000]) await new Promise((resolve) => setTimeout(resolve, ms));
++    }, 3500);
++    const done = f.handler();
++    await vi.advanceTimersByTimeAsync(12999);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    await done;
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(0);
++  });
++
++  it("keeps the configured engine interval even when it exceeds the former hard timeout", async () => {
++    const f = harness(async () => {}, 30500);
++    const done = f.handler();
++    await vi.advanceTimersByTimeAsync(30499);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    await done;
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(0);
++  });
++
++  it("adds no engine window for redis", async () => {
++    const f = harness(async () => {}, 0);
++    await f.handler();
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(0);
++    expect(vi.getTimerCount()).toBe(0);
++  });
++
++  it("resolves a changed native save interval once at the first shutdown signal", async () => {
++    let configuredWait = 3500;
++    const resolveWait = vi.fn(() => configuredWait);
++    const f = harness(async () => {}, resolveWait);
++    expect(resolveWait).not.toHaveBeenCalled();
++    configuredWait = 12500;
++    const done = f.handler();
++    await vi.advanceTimersByTimeAsync(0);
++    expect(resolveWait).toHaveBeenCalledTimes(1);
++    configuredWait = 20500;
++    expect(f.handler()).toBe(done);
++    await vi.advanceTimersByTimeAsync(12499);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    await done;
++    expect(resolveWait).toHaveBeenCalledTimes(1);
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(0);
++  });
++
++  it("shares one shutdown promise across repeated signals", async () => {
++    const drain = vi.fn(async () => {});
++    const f = harness(drain, 3500);
++    const first = f.handler();
++    expect(f.handler()).toBe(first);
++    await vi.advanceTimersByTimeAsync(3500);
++    await first;
++    expect(drain).toHaveBeenCalledTimes(1);
++    expect(f.cleanup).toHaveBeenCalledTimes(1);
++    expect(f.onStart).toHaveBeenCalledTimes(1);
++    expect(f.clearPid).toHaveBeenCalledTimes(1);
++    expect(f.exit).toHaveBeenCalledTimes(1);
++  });
++
++  it("allows prior acknowledged writes to persist even when a final flush rejects", async () => {
++    const f = harness(async () => { throw new Error("synthetic flush failure"); }, 3500);
++    const done = f.handler();
++    await vi.advanceTimersByTimeAsync(3499);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    await done;
++    expect(f.cleanup).toHaveBeenCalledExactlyOnceWith(1);
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(1);
++  });
++
++  it("forces one nonzero exit if draining never completes", async () => {
++    const f = harness(() => new Promise(() => {}), 3500);
++    void f.handler();
++    const deadline = (shutdown as any).workerShutdownHardExitMs(3500);
++    await vi.advanceTimersByTimeAsync(deadline - 1);
++    expect(f.exit).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(1);
++    void f.handler();
++    await vi.advanceTimersByTimeAsync(deadline);
++    expect(f.exit).toHaveBeenCalledTimes(1);
++  });
++
++  it("forces one nonzero exit if startup cleanup never completes", async () => {
++    const f = harness(async () => {}, 3500, vi.fn(() => new Promise<number>(() => {})));
++    void f.handler();
++    await vi.advanceTimersByTimeAsync((shutdown as any).workerShutdownHardExitMs(3500));
++    expect(f.cleanup).toHaveBeenCalledExactlyOnceWith(0);
++    expect(f.exit).toHaveBeenCalledExactlyOnceWith(1);
++  });
++});

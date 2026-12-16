@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Хронология · AGI Space Brain</title>
+  <link rel="stylesheet" href="/timeline.css">
+  <script src="/timeline.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <strong><span class="mark" aria-hidden="true">◈</span> AGI Space Brain</strong>
+    <form id="login">
+      <label for="access">Токен доступа</label>
+      <input id="access" type="password" maxlength="128" autocomplete="off" required>
+      <button id="submit" type="submit">Открыть</button>
+    </form>
+    <button id="logout" type="button" hidden>Выйти</button>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Хронология работы</h1>
+  <p id="intro">Вставьте токен из терминала. При выходе поле доступа будет очищено.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="workspace" hidden>
+    <nav id="examples" aria-label="Примеры"></nav>
+    <div class="grid">
+      <aside>
+        <h2>Объекты</h2>
+        <div id="objects"></div>
+      </aside>
+      <section>
+        <form id="query">
+          <label>Представление
+            <select name="mode">
+              <option value="state">Состояние на дату</option>
+              <option value="history">История</option>
+              <option value="compare">Сравнение</option>
+              <option value="handoff">Передача задачи</option>
+            </select>
+          </label>
+          <label data-object>Тип объекта
+            <select name="object">
+              <option value="teams/card">Карточка Agent Teams</option>
+              <option value="goal/goal">Цель GOAL</option>
+              <option value="runtime/attempt">Попытка агента</option>
+              <option value="memory/session">Сессия памяти</option>
+              <option value="memory/episode">Запись AgentMemory</option>
+              <option value="memory/observation">Наблюдение AgentMemory</option>
+              <option value="git/commit">Коммит Git</option>
+              <option value="graphify/symbol">Символ Graphify</option>
+            </select>
+          </label>
+          <label data-object>Идентификатор <input name="id" maxlength="160" spellcheck="false"></label>
+          <label data-agent hidden>Исполнитель <input name="agent" maxlength="160" spellcheck="false"></label>
+          <label data-from hidden>Начало интервала <input name="from" placeholder="2025-01-15T10:00:00Z"></label>
+          <label data-compare hidden>Было известно с даты <input name="known_from" placeholder="Необязательно"></label>
+          <label>Действовало на дату <input name="time" placeholder="Сейчас"></label>
+          <label>Было известно к дате <input name="known" placeholder="Сейчас"></label>
+          <button type="submit">Показать</button>
+          <small>Даты в ISO 8601 с часовым поясом, например 2025-01-15T10:22:00Z.</small>
+        </form>
+        <section id="result" aria-label="Результат"></section>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,394 @@
+diff --git a/src/functions/derived-vector-cache.ts b/src/functions/derived-vector-cache.ts
+index a164baf..cb4068b 100644
+--- a/src/functions/derived-vector-cache.ts
++++ b/src/functions/derived-vector-cache.ts
+@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
+ import type {StateKV} from '../state/kv.js';
+ import type {EmbeddingProvider} from '../types.js';
+ import {base64ToFloat32,float32ToBase64} from '../state/vector-index.js';
++import {withKeyedLock} from '../state/keyed-mutex.js';
+ 
+ // Rebuildable index data only: no text, canonical IDs, credentials, or public tools.
+ const VECTORS='mem:index:derived-vectors:v1';
+@@ -9,8 +10,27 @@ const MANIFEST='mem:index:derived-vector-keys:v1';
+ const MEMORY_BYTES=32*1024*1024;
+ export type DerivedCache={provider:EmbeddingProvider;signature:string;identity?:string;
+  bytes:number;vectors:Map<string,Float32Array>;pending?:Promise<boolean>;
+- cleanup?:Promise<void>;cleanupFingerprint?:string};
++};
+ const stores=new WeakMap<StateKV,DerivedCache>();
++type Maintenance={prefix:string;scan:number;latestScan:number;keys:Set<string>;fingerprint:string;
++ revision:number;generation:number;writes:number;requested:boolean;cleanup?:Promise<void>;clean?:string};
++const maintenance=new WeakMap<StateKV,Maintenance>();let nextStore=0;
++function state(kv:StateKV):Maintenance {
++ let value=maintenance.get(kv);
++ if(!value){value={prefix:'derived-cache:'+ ++nextStore,scan:0,latestScan:0,keys:new Set(),
++  fingerprint:'',revision:0,generation:0,writes:0,requested:false};maintenance.set(kv,value);}
++ return value;
++}
++export function beginDerivedScan(kv:StateKV){return ++state(kv).scan;}
++export function publishDerivedKeys(kv:StateKV,scan:number,keys:Set<string>){
++ const m=state(kv);if(scan<m.latestScan)return;m.latestScan=scan;
++ const fingerprint=createHash('sha256').update([...keys].sort().join('\n')).digest('hex');
++ if(m.fingerprint!==fingerprint){
++  m.keys=keys;m.fingerprint=fingerprint;m.revision++;m.clean=undefined;m.requested=true;
++  const cache=stores.get(kv);
++  if(cache)for(const [key,vector] of cache.vectors)if(!keys.has(key)){cache.vectors.delete(key);cache.bytes-=vector.byteLength;}
++ }
++}
+ 
+ export function derivedCache(kv:StateKV,provider:EmbeddingProvider):DerivedCache {
+  const signature=provider.name+':'+provider.dimensions+':'+(provider.cacheKey??'');
+@@ -37,43 +57,69 @@ export async function cachedVector(kv:StateKV,cache:DerivedCache,key:string):Pro
+   if(!row||row.version!==1||row.identity!==cache.identity||row.dimensions!==cache.provider.dimensions
+      ||typeof row.embedding!=='string'||row.embedding.length>row.dimensions*6)return;
+   const vector=base64ToFloat32(row.embedding);
+-  if(validVector(vector,cache.provider.dimensions)&&float32ToBase64(vector)===row.embedding){put(cache,key,vector);return vector;}
++  if(validVector(vector,cache.provider.dimensions)&&float32ToBase64(vector)===row.embedding){
++   if(stores.get(kv)===cache&&state(kv).keys.has(key))put(cache,key,vector);
++   return vector;
++  }
+  }catch{/* A missing/bad cache never changes canonical evidence or blocks rebuilding. */}
+ }
+ export async function rememberVector(kv:StateKV,cache:DerivedCache,key:string,vector:Float32Array) {
++ const m=state(kv);
++ if(stores.get(kv)!==cache||!m.keys.has(key))return;
+  put(cache,key,vector);
+  if(!cache.identity)return;
+  const id=cache.identity+':'+key;
++ m.writes++;m.generation++;m.clean=undefined;
+  try{
+-  // List only small metadata during cleanup, never a full corpus of vectors.
+-  await kv.set(MANIFEST,id,{id,identity:cache.identity,key});
+-  await kv.set(VECTORS,id,{version:1,identity:cache.identity,dimensions:vector.length,embedding:float32ToBase64(vector)});
++  await withKeyedLock(m.prefix+':'+id,async()=>{
++   // Recheck after waiting: a newer scan/provider can invalidate this write.
++   if(stores.get(kv)!==cache||!m.keys.has(key))return;
++   await kv.set(MANIFEST,id,{id,identity:cache.identity,key});
++   await kv.set(VECTORS,id,{id,version:1,identity:cache.identity,dimensions:vector.length,embedding:float32ToBase64(vector)});
++  });
+  }catch{/* Read-only/cache-unavailable stores keep normal in-process recall. */}
++ finally{
++  m.writes--;m.generation++;m.clean=undefined;
++  const current=stores.get(kv);if(current)scheduleDerivedPrune(kv,current);
++ }
+ }
+-export async function pruneDerivedCache(kv:StateKV,cache:DerivedCache,currentKeys:Set<string>,job=cache.pending) {
+- if(!cache.identity)return true;
++async function pruneDerivedCache(kv:StateKV,cache:DerivedCache,m:Maintenance) {
+  try{
++  // Never hold an entry lock during enumeration or model calls.
+   for(const row of await kv.list<any>(MANIFEST)){
+-   if(stores.get(kv)!==cache||cache.pending&&cache.pending!==job)return false;
++   if(stores.get(kv)!==cache)return false;
+    if(typeof row.id!=='string'||!/^[a-f0-9]{64}:[a-f0-9]{64}$/.test(row.id))continue;
+-   if(row.identity===cache.identity&&currentKeys.has(row.key))continue;
+-   await kv.delete(VECTORS,row.id);await kv.delete(MANIFEST,row.id);
++   await withKeyedLock(m.prefix+':'+row.id,async()=>{
++    // Use current desired keys INSIDE the same lock as paired persistence.
++    if(stores.get(kv)!==cache||row.identity===cache.identity&&m.keys.has(row.key))return;
++    await kv.delete(VECTORS,row.id);await kv.delete(MANIFEST,row.id);
++   });
+   }
+-  return true;
++  return stores.get(kv)===cache;
+  }catch{return false;}
+ }
+-export function scheduleDerivedPrune(kv:StateKV,cache:DerivedCache,currentKeys:Set<string>) {
+- if(!cache.identity||cache.cleanup)return;
+- const fingerprint=createHash('sha256').update([...currentKeys].sort().join('\n')).digest('hex');
+- if(cache.cleanupFingerprint===fingerprint)return;
+- cache.cleanup=pruneDerivedCache(kv,cache,currentKeys).then(ok=>{
+-  if(ok)cache.cleanupFingerprint=fingerprint;
+- }).finally(()=>{cache.cleanup=undefined;});
++export function scheduleDerivedPrune(kv:StateKV,cache:DerivedCache) {
++ if(!cache.identity||stores.get(kv)!==cache)return;
++ const m=state(kv);m.requested=true;
++ if(m.cleanup||m.writes||cache.pending)return;
++ const stamp=cache.identity+':'+m.revision+':'+m.generation;
++ if(m.clean===stamp){m.requested=false;return;}
++ m.requested=false;
++ m.cleanup=pruneDerivedCache(kv,cache,m).then(ok=>{
++  if(ok&&!m.writes&&stamp===cache.identity+':'+m.revision+':'+m.generation)m.clean=stamp;
++ }).finally(()=>{
++  m.cleanup=undefined;
++  // Coalesce requests made while a sweep/write was pending. Errors alone do
++  // not trigger an immediate retry loop; the next real request can retry.
++  const current=stores.get(kv);
++  if(m.requested&&!m.writes&&current)scheduleDerivedPrune(kv,current);
++ });
+ }
+-export async function flushDerivedMaintenance(kv:StateKV,provider:EmbeddingProvider) {
+- await derivedCache(kv,provider).cleanup;
++export async function flushDerivedMaintenance(kv:StateKV,_provider:EmbeddingProvider) {
++ const m=state(kv);while(m.cleanup)await m.cleanup;
+ }
+ export async function untilDeadline(job:Promise<boolean>,deadline:number):Promise<boolean|undefined> {
++ if(Date.now()>=deadline)return undefined;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+   return await Promise.race([job,new Promise<undefined>(resolve=>{
+diff --git a/src/functions/retrieval-evidence.ts b/src/functions/retrieval-evidence.ts
+index 8a718d0..f5a4662 100644
+--- a/src/functions/retrieval-evidence.ts
++++ b/src/functions/retrieval-evidence.ts
+@@ -21,6 +21,11 @@ export function evidenceSources(rows:EvidenceRecord[]) {
+ /** Verify every declared dependency; never manufacture stored authorship. */
+ export function evidenceAuthorizer(kv:StateKV,scope?:SearchScope) {
+  const reads=new Map<string,Promise<EvidenceRecord|null>>();
++ const observationSessions=new Map<string,ReturnType<typeof lookupObservationSession>>();
++ const observationSession=(id:string)=>{
++  if(!observationSessions.has(id))observationSessions.set(id,lookupObservationSession(kv,id));
++  return observationSessions.get(id)!;
++ };
+  const read=(collection:string,id:string)=>{
+   const key=collection+'\0'+id;
+   if(!reads.has(key))reads.set(key,kv.get<EvidenceRecord>(collection,id));
+@@ -48,7 +53,7 @@ export function evidenceAuthorizer(kv:StateKV,scope?:SearchScope) {
+    if(!source||!await check(source,visited))return false;
+   }
+   for(const id of refs.sourceObservationIds){
+-   count++;const session=await lookupObservationSession(kv,id);
++   count++;const session=await observationSession(id);
+    if(!session)return false;
+    const parent=await read(KV.sessions,session),source=await read(KV.observations(session),id);
+    if(!parent||!source||!activeEvidence(parent)||source.sessionId&&source.sessionId!==session)return false;
+diff --git a/src/functions/shared-derived.ts b/src/functions/shared-derived.ts
+index e2541b9..682fae5 100644
+--- a/src/functions/shared-derived.ts
++++ b/src/functions/shared-derived.ts
+@@ -4,7 +4,7 @@ import type {SearchScope} from "../state/memory-scope.js";
+ import {KV} from "../state/schema.js";
+ import {getEmbeddingProvider} from "./search.js";
+ import {scrubRecord} from "./privacy.js";
+-import {derivedCache,cachedVector,rememberVector,scheduleDerivedPrune,validVector,untilDeadline} from "./derived-vector-cache.js";
++import {derivedCache,cachedVector,rememberVector,scheduleDerivedPrune,beginDerivedScan,publishDerivedKeys,validVector,untilDeadline} from "./derived-vector-cache.js";
+ import {activeEvidence,evidenceAuthorizer,evidenceSources,evidenceText,normalizeEvidence,type EvidenceRecord} from "./retrieval-evidence.js";
+ 
+ type Coverage={semantic:'disabled'|'ready'|'warming'|'unavailable';eligible:number};
+@@ -22,23 +22,34 @@ function cosine(a:Float32Array,b:Float32Array):number {
+ export async function retrieveSharedDerived(kv:StateKV,query:string,limit=20,scope?:SearchScope) {
+  const coverage={semantic:"disabled" as "disabled"|"ready"|"warming"|"unavailable",eligible:0};
+  if(!query.trim())return withCoverage<never>([],coverage);
++ const deadline=Date.now()+2000;
++ const scan=beginDerivedScan(kv);
+  const groups=await Promise.all([kv.list<EvidenceRecord>(KV.semantic),kv.list<EvidenceRecord>(KV.procedural)]);
++ publishDerivedKeys(kv,scan,new Set(groups.flat().filter(activeEvidence).map(row=>createHash('sha256').update(evidenceText(row).slice(0,8000)).digest('hex'))));
+  const authorize=evidenceAuthorizer(kv,scope);
+  const records:Array<{row:EvidenceRecord;layer:string;text:string;key:string;score:number;keyword:number;semantic:number;duplicates:EvidenceRecord[]}>=[];
+  const unique=new Map<string,typeof records[number]>();
+  const wanted=new Set(normalizeEvidence(query).match(/[\p{L}\p{N}_-]{2,}/gu)??[]);
+- for(let layer=0;layer<groups.length;layer++)for(const row of groups[layer]){
+-  if(!activeEvidence(row)||!await authorize(row))continue;
++ for(let layer=0;layer<groups.length;layer++){
++  const candidates=groups[layer].filter(activeEvidence);
++  for(let offset=0;offset<candidates.length;offset+=16){
++   const batch=candidates.slice(offset,offset+16);
++   const allowed=await Promise.all(batch.map(row=>authorize(row)));
++   // Construct output in source order; concurrent authorization never races dedup.
++   for(let index=0;index<batch.length;index++){
++    const row=batch[index];if(!allowed[index])continue;
+   const text=evidenceText(row),normal=normalizeEvidence(text);if(!normal)continue;
+   const existing=unique.get(normal);if(existing){existing.duplicates.push(row);continue;}
+   const keyword=[...wanted].filter(w=>normal.includes(w)).length/Math.max(1,wanted.size);
+   const item={row,layer:layer?'procedural':'semantic',text:text.slice(0,8000),
+    key:createHash('sha256').update(text.slice(0,8000)).digest('hex'),score:keyword,keyword,semantic:0,duplicates:[row]};
+   unique.set(normal,item);records.push(item);
++ }
++  }
+  }
+  coverage.eligible=records.length;
+- // Authorization must finish; its cost must never suppress future warmup.
+- const deadline=Date.now()+2000;
++ // Mandatory authorization is never cut short. A spent soft budget skips
++ // additional semantic waiting, while still starting background warmup.
+  const provider=getEmbeddingProvider();
+  let semanticReady=false;
+  if(provider&&records.length){
+@@ -68,8 +79,7 @@ export async function retrieveSharedDerived(kv:StateKV,query:string,limit=20,sco
+     if(getEmbeddingProvider()!==provider)return false;
+     // Bound persistent entries to current content/model, across ALL owners.
+     // A narrow caller must not evict another owner's still-current cache.
+-    const currentKeys=new Set(groups.flat().filter(activeEvidence).map(row=>createHash('sha256').update(evidenceText(row).slice(0,8000)).digest('hex')));
+-    scheduleDerivedPrune(kv,cache,currentKeys);
++    scheduleDerivedPrune(kv,cache);
+     return true;
+    }catch{return false;}
+   };
+@@ -78,16 +88,15 @@ export async function retrieveSharedDerived(kv:StateKV,query:string,limit=20,sco
+   while(cache.pending&&Date.now()<deadline){
+    if(await untilDeadline(cache.pending,deadline)===undefined)break;
+   }
+-  if(!cache.pending&&Date.now()<deadline){
++  if(!cache.pending){
+    const job=runSemantic();cache.pending=job;
+-   void job.then(()=>{if(cache.pending===job)cache.pending=undefined;});
++   void job.then(()=>{if(cache.pending===job){cache.pending=undefined;scheduleDerivedPrune(kv,cache);}});
+    const complete=await untilDeadline(job,deadline);
+    semanticReady=complete===true;
+    coverage.semantic=semanticReady?'ready':complete===undefined?'warming':'unavailable';
+   }else coverage.semantic='warming';
+  }else if(provider){
+-  const keys=new Set(groups.flat().filter(activeEvidence).map(row=>createHash('sha256').update(evidenceText(row).slice(0,8000)).digest('hex')));
+-  scheduleDerivedPrune(kv,derivedCache(kv,provider),keys);
++  scheduleDerivedPrune(kv,derivedCache(kv,provider));
+  }
+  // An incomplete semantic stream must not bias scores by record/batch order.
+  const scores=records.map(row=>semanticReady?row:{...row,score:row.keyword,semantic:0});
+diff --git a/test/derived-cache-maintenance.test.ts b/test/derived-cache-maintenance.test.ts
+new file mode 100644
+index 0000000..327d58c
+--- /dev/null
++++ b/test/derived-cache-maintenance.test.ts
+@@ -0,0 +1,134 @@
++import {afterEach,expect,it,vi} from 'vitest';
++import {retrieveSharedDerived} from '../src/functions/shared-derived.js';
++import {setEmbeddingProvider} from '../src/functions/search.js';
++import {flushDerivedMaintenance,beginDerivedScan,publishDerivedKeys,derivedCache,rememberVector,scheduleDerivedPrune,cachedVector} from '../src/functions/derived-vector-cache.js';
++import {KV} from '../src/state/schema.js';
++import {indexObservationSession} from '../src/state/obs-index.js';
++const VECTORS='mem:index:derived-vectors:v1',MANIFEST='mem:index:derived-vector-keys:v1';
++function gate(){let release!:()=>void;const promise=new Promise<void>(r=>release=r);return{promise,release};}
++function store(){const data=new Map<string,Map<string,any>>();return{get:async(s:string,id:string)=>structuredClone(data.get(s)?.get(id)??null),list:async(s:string)=>structuredClone([...data.get(s)?.values()??[]]),set:async(s:string,id:string,value:any)=>{if(!data.has(s))data.set(s,new Map());data.get(s)!.set(id,structuredClone(value));return value;},delete:async(s:string,id:string)=>data.get(s)?.delete(id)} as any;}
++function provider(){return{name:'fixture',cacheKey:'maintenance-v1',dimensions:2,embed:async()=>new Float32Array([1,0]),embedBatch:async(texts:string[])=>texts.map(()=>new Float32Array([1,0]))};}
++afterEach(()=>{setEmbeddingProvider(null);vi.useRealTimers();});
++
++it('prunes both halves after deletion while vector persistence is delayed',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);
++ await kv.set(KV.semantic,'fact',{id:'fact',fact:'synthetic backup'});
++ const entered=gate(),resume=gate(),write=kv.set;
++ kv.set=async(s:string,id:string,value:any)=>{if(s===VECTORS){entered.release();await resume.promise;}return write(s,id,value);};
++ const first=retrieveSharedDerived(kv,'backup');await entered.promise;
++ await kv.delete(KV.semantic,'fact');expect(await retrieveSharedDerived(kv,'backup')).toHaveLength(0);
++ // Give the old unsafe pruner time to delete the manifest before the vector lands.
++ await new Promise(r=>setTimeout(r,10));resume.release();await first;await flushDerivedMaintenance(kv,p);
++ for(let i=0;i<3;i++){await retrieveSharedDerived(kv,'backup');await flushDerivedMaintenance(kv,p);}
++ expect(await kv.list(MANIFEST)).toHaveLength(0);expect(await kv.list(VECTORS)).toHaveLength(0);
++});
++
++it('does not permanently mark an empty cleanup clean before a late write',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);
++ await kv.set(KV.semantic,'fact',{id:'fact',fact:'synthetic backup'});
++ const embedding=gate(),resumeEmbedding=gate(),cleanup=gate(),resumeCleanup=gate(),list=kv.list;
++ p.embedBatch=async(texts:string[])=>{embedding.release();await resumeEmbedding.promise;return texts.map(()=>new Float32Array([1,0]));};
++ let once=true;
++ kv.list=async(s:string)=>{const rows=await list(s);if(s===MANIFEST&&once){once=false;cleanup.release();await resumeCleanup.promise;}return rows;};
++ const first=retrieveSharedDerived(kv,'backup');await embedding.promise;
++ await kv.delete(KV.semantic,'fact');await retrieveSharedDerived(kv,'backup');
++ resumeEmbedding.release();await new Promise(r=>setTimeout(r,10));resumeCleanup.release();await first;await flushDerivedMaintenance(kv,p);
++ for(let i=0;i<3;i++){await retrieveSharedDerived(kv,'backup');await flushDerivedMaintenance(kv,p);}
++ expect(await kv.list(MANIFEST)).toHaveLength(0);expect(await kv.list(VECTORS)).toHaveLength(0);
++});
++
++it('does not let an older scan replace a newer empty snapshot',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);const cache=derivedCache(kv,p);
++ const old=beginDerivedScan(kv),newer=beginDerivedScan(kv),key='a'.repeat(64);
++ publishDerivedKeys(kv,newer,new Set());publishDerivedKeys(kv,old,new Set([key]));
++ await rememberVector(kv,cache,key,new Float32Array([1,0]));await flushDerivedMaintenance(kv,p);
++ expect(await kv.list(VECTORS)).toHaveLength(0);expect(cache.vectors.size).toBe(0);
++});
++
++it('rechecks newly valid keys after slow cleanup enumeration',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);const cache=derivedCache(kv,p),key='b'.repeat(64);
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set([key]));await rememberVector(kv,cache,key,new Float32Array([1,0]));await flushDerivedMaintenance(kv,p);
++ const listed=gate(),resume=gate(),list=kv.list;let once=true;
++ kv.list=async(s:string)=>{const rows=await list(s);if(s===MANIFEST&&once){once=false;listed.release();await resume.promise;}return rows;};
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set());scheduleDerivedPrune(kv,cache);await listed.promise;
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set([key]));await rememberVector(kv,cache,key,new Float32Array([0,1]));
++ resume.release();await flushDerivedMaintenance(kv,p);
++ expect(await kv.list(VECTORS)).toHaveLength(1);expect(await kv.list(MANIFEST)).toHaveLength(1);
++});
++
++it('cleans a replaced provider after its already-started write finishes',async()=>{
++ const kv=store(),first=provider();setEmbeddingProvider(first);const old=derivedCache(kv,first),key='c'.repeat(64);
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set([key]));
++ const entered=gate(),resume=gate(),write=kv.set;let once=true;
++ kv.set=async(s:string,id:string,row:any)=>{if(s===VECTORS&&once){once=false;entered.release();await resume.promise;}return write(s,id,row);};
++ const writing=rememberVector(kv,old,key,new Float32Array([1,0]));await entered.promise;
++ const second={...provider(),cacheKey:'different-model'};setEmbeddingProvider(second);const current=derivedCache(kv,second);
++ resume.release();await writing;await rememberVector(kv,current,key,new Float32Array([0,1]));await flushDerivedMaintenance(kv,second);
++ const vectors=await kv.list(VECTORS);expect(vectors).toHaveLength(1);expect(vectors[0].identity).toBe(current.identity);
++});
++
++it('coalesces maintenance across a multi-batch semantic warmup',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);
++ for(let i=0;i<160;i++)await kv.set(KV.semantic,'f'+i,{id:'f'+i,fact:'synthetic fact '+i});
++ const list=kv.list;let scans=0;
++ kv.list=async(s:string)=>{if(s===MANIFEST)scans++;return list(s);};
++ expect((await retrieveSharedDerived(kv,'synthetic')).coverage.semantic).toBe('ready');
++ await flushDerivedMaintenance(kv,p);
++ expect(scans).toBe(1);expect(await list(VECTORS)).toHaveLength(160);
++});
++
++it('does not restore obsolete RAM entries after a delayed disk read',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);const cache=derivedCache(kv,p),key='d'.repeat(64);
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set([key]));await rememberVector(kv,cache,key,new Float32Array([1,0]));await flushDerivedMaintenance(kv,p);
++ cache.vectors.clear();cache.bytes=0;
++ const entered=gate(),resume=gate(),get=kv.get;
++ kv.get=async(s:string,id:string)=>{const row=await get(s,id);if(s===VECTORS){entered.release();await resume.promise;}return row;};
++ const reading=cachedVector(kv,cache,key);await entered.promise;
++ publishDerivedKeys(kv,beginDerivedScan(kv),new Set());scheduleDerivedPrune(kv,cache);await flushDerivedMaintenance(kv,p);
++ resume.release();expect(await reading).toEqual(new Float32Array([1,0]));
++ expect(cache.vectors.size).toBe(0);expect(await kv.list(VECTORS)).toHaveLength(0);
++});
++
++it('checks every source with bounded parallelism before embedding',async()=>{
++ const kv=store(),p=provider();setEmbeddingProvider(p);
++ for(let i=0;i<40;i++){
++  await kv.set(KV.sessions,'s'+i,{id:'s'+i,recordState:'active'});
++  await kv.set(KV.semantic,'f'+i,{id:'f'+i,fact:'parallel source '+i,sourceSessionIds:['s'+i]});
++ }
++ let active=0,peak=0,checks=0;const get=kv.get;
++ kv.get=async(s:string,id:string)=>{
++  if(s!==KV.sessions)return get(s,id);
++  active++;peak=Math.max(peak,active);checks++;await new Promise<void>(r=>setImmediate(r));active--;
++  return get(s,id);
++ };
++ const embed=p.embedBatch;p.embedBatch=async(texts:string[])=>{expect(checks).toBe(40);expect(active).toBe(0);return embed(texts);};
++ const rows=await retrieveSharedDerived(kv,'parallel',100);
++ expect(rows).toHaveLength(40);expect(checks).toBe(40);expect(peak).toBeGreaterThan(1);expect(peak).toBeLessThanOrEqual(16);
++});
++
++it('does not stack semantic waiting after slow mandatory authorization',async()=>{
++ vi.useFakeTimers();const kv=store(),p=provider();setEmbeddingProvider(p);
++ await kv.set(KV.sessions,'s',{id:'s'});await kv.set(KV.semantic,'f',{id:'f',fact:'backup',sourceSessionIds:['s']});
++ const get=kv.get;kv.get=async(s:string,id:string)=>{if(s===KV.sessions)await new Promise(r=>setTimeout(r,2100));return get(s,id);};
++ const embedding=gate();let batches=0;
++ p.embedBatch=async(texts:string[])=>{batches++;await embedding.promise;return texts.map(()=>new Float32Array([1,0]));};
++ let returned=false;const pending=retrieveSharedDerived(kv,'backup').then(r=>{returned=true;return r;});
++ await vi.advanceTimersByTimeAsync(2110);expect(returned).toBe(true);
++ const result=await pending;expect(result.coverage.semantic).toBe('warming');expect(result[0].id).toBe('f');expect(batches).toBe(1);
++ embedding.release();await vi.advanceTimersByTimeAsync(1);kv.get=get;
++ expect((await retrieveSharedDerived(kv,'backup')).coverage.semantic).toBe('ready');expect(batches).toBe(1);
++});
++
++it('deduplicates source index reads only within one authorized request',async()=>{
++ vi.stubEnv('AGENTMEMORY_SHARED_CONTEXT','false');const kv=store(),p=provider();setEmbeddingProvider(p);
++ const owner={project:'A',agentId:'alice',visibility:'owner',recordState:'active',verificationState:'verified'};
++ await kv.set(KV.sessions,'s',{id:'s',...owner});await indexObservationSession(kv,'o','s');
++ await kv.set(KV.observations('s'),'o',{id:'o',sessionId:'s',...owner});
++ for(let i=0;i<40;i++)await kv.set(KV.semantic,'f'+i,{id:'f'+i,fact:'backup '+i,...owner,sourceObservationIds:['o']});
++ let indexReads=0;const get=kv.get;
++ kv.get=async(s:string,id:string)=>{if(id==='o'&&s!==KV.observations('s'))indexReads++;return get(s,id);};
++ const scope={mode:'self' as const,project:'A',callerAgentId:'alice'};
++ expect(await retrieveSharedDerived(kv,'backup',100,scope)).toHaveLength(40);expect(indexReads).toBe(1);
++ await kv.set(KV.observations('s'),'o',{id:'o',sessionId:'s',...owner,recordState:'retracted'});
++ expect(await retrieveSharedDerived(kv,'backup',100,scope)).toHaveLength(0);expect(indexReads).toBe(2);
++});
+diff --git a/test/derived-cold-start.test.ts b/test/derived-cold-start.test.ts
+index 6d6c255..c3c6173 100644
+--- a/test/derived-cold-start.test.ts
++++ b/test/derived-cold-start.test.ts
+@@ -99,9 +99,10 @@ describe('derived cold-start latency',()=>{
+  it('starts semantic work even when required source authorization was slow',async()=>{
+   vi.useFakeTimers();const kv=store();await kv.set(KV.semantic,'fact',{id:'fact',fact:'backup',sourceSessionIds:['s']});await kv.set(KV.sessions,'s',{id:'s'});
+   const get=kv.get;kv.get=async(scope:string,id:string)=>{if(scope===KV.sessions)await new Promise(resolve=>setTimeout(resolve,3000));return get(scope,id);};
+-  const p=provider();setEmbeddingProvider(p);const pending=retrieveSharedDerived(kv,'restore');
++  const p=provider();setEmbeddingProvider(p);const pending=retrieveSharedDerived(kv,'backup');
+   await vi.advanceTimersByTimeAsync(3100);const result=await pending;
+-  expect(p.embedBatch).toHaveBeenCalledOnce();expect(result.coverage.semantic).toBe('ready');expect(result[0].id).toBe('fact');
++  expect(p.embedBatch).toHaveBeenCalledOnce();expect(result.coverage.semantic).toBe('warming');
++  kv.get=get;const warm=await retrieveSharedDerived(kv,'restore');expect(warm.coverage.semantic).toBe('ready');expect(warm[0].id).toBe('fact');
+  });
+  it('does not block a ready result on slow cache cleanup',async()=>{
+   vi.useFakeTimers();const kv=store();await kv.set(KV.semantic,'fact',{id:'fact',fact:'backup'});

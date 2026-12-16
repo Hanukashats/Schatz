@@ -1,0 +1,35 @@
+{
+  "manifest_version": 1,
+  "goal": "Deliver the requested repository behaviour with compatibility and reproducible evidence",
+  "preset": "software-change",
+  "autonomy_class": "A2",
+  "criteria": [
+    {
+      "id": "C01",
+      "description": "The requested behaviour is covered by a reproducible acceptance test"
+    },
+    {
+      "id": "C02",
+      "description": "The implementation passes focused and existing regression checks"
+    },
+    {
+      "id": "C03",
+      "description": "A distinct reviewer verifies compatibility, safety and evidence"
+    }
+  ],
+  "instructions": [
+    {
+      "id": "task-scope",
+      "kind": "constraint",
+      "text": "Preserve unrelated working-tree changes and edit only task-owned files.",
+      "roles": ["implementer"]
+    }
+  ],
+  "automation": {
+    "cursor_stop_checkpoint": false,
+    "telegram_checkpoint": false
+  },
+  "context": {
+    "max_bytes": 12000
+  }
+}

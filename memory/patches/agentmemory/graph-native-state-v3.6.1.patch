@@ -1,0 +1,70 @@
+--- a/src/functions/graph-extraction-native.ts
++++ b/src/functions/graph-extraction-native.ts
+@@ -190,7 +190,8 @@
+           const now = Date.now();
+           try {
+             const stored = await kv.get<unknown>(KV.config, GRAPH_RATE_KEY);
+-            if (stored !== null && (!Array.isArray(stored) || stored.length > GRAPH_HOURLY_CALLS
++            // iii-sdk returns undefined for an absent native file-store key.
++            if (stored != null && (!Array.isArray(stored) || stored.length > GRAPH_HOURLY_CALLS
+               || stored.some(value => !Number.isSafeInteger(value) || value < 0))) {
+               modelBlocked = "graph_rate_state_invalid"; defer(modelBlocked, true); continue;
+             }
+@@ -255,7 +256,7 @@
+   try {
+     const [budget, status] = await Promise.all([kv.get<unknown>(KV.config, GRAPH_RATE_KEY),
+       kv.get<Record<string, unknown>>(KV.config, GRAPH_STATUS_KEY)]);
+-    const validBudget = budget === null || Array.isArray(budget) && budget.length <= GRAPH_HOURLY_CALLS
++    const validBudget = budget == null || Array.isArray(budget) && budget.length <= GRAPH_HOURLY_CALLS
+       && budget.every(value => Number.isSafeInteger(value) && value >= 0);
+     const last: Record<string, unknown> = {};
+     if (status && typeof status === "object" && !Array.isArray(status)) {
+--- /dev/null
++++ b/test/graph-native-empty-state-v361.test.ts
+@@ -0,0 +1,46 @@
++import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
++import {createGraphIndexState} from './helpers/graph-index-state.js';
++import {registerGraphFunction} from '../src/functions/graph.js';
++import {initializeGraphIndex} from '../src/state/graph-retrieval-index.js';
++import {indexObservationSession} from '../src/state/obs-index.js';
++import {KV} from '../src/state/schema.js';
++
++const RATE='graph-extraction:attempts:v1';
++async function nativeMissingFixture() {
++  const {kv}=createGraphIndexState();
++  await initializeGraphIndex(kv,{status:'ready'});
++  const get=kv.get;
++  // Actual iii-sdk state::get returns undefined for an absent file-store key.
++  Object.defineProperty(kv,'get',{value:async(...args:Parameters<typeof get>)=>(await get(...args))??undefined});
++  await kv.set(KV.sessions,'s1',{id:'s1',status:'completed'});
++  await kv.set(KV.observations('s1'),'o1',{id:'o1',sessionId:'s1',title:'Connection',
++    narrative:'Atlas uses Cedar',facts:[],concepts:[],files:[],type:'discovery',
++    timestamp:'2026-11-14T00:00:00Z',importance:7});
++  await indexObservationSession(kv,'o1','s1');
++  const provider={name:'bounded-test',compress:vi.fn(),summarize:vi.fn(),
++    compressBounded:vi.fn(async()=>'<entities><entity type="project" name="Atlas"/><entity type="project" name="Cedar"/></entities><relationships><relationship type="uses" source="Atlas" target="Cedar" weight="1"/></relationships>')};
++  const handlers=new Map<string,Function>();
++  registerGraphFunction({registerFunction:(id:string,fn:Function)=>handlers.set(id,fn)} as never,kv,provider);
++  return {kv,provider,stats:()=>handlers.get('mem::graph-stats')!(),
++    run:()=>handlers.get('mem::graph-extract')!({observations:[{id:'o1',sessionId:'s1'}]})};
++}
++beforeEach(()=>{vi.stubEnv('GRAPH_EXTRACTION_ENABLED','true');vi.stubEnv('GRAPH_EXTRACTION_BATCH_SIZE','1');});
++afterEach(()=>vi.unstubAllEnvs());
++describe('native III empty graph quota',()=>{
++  it('reports an unused absent quota as available and admits the first source once',async()=>{
++    const f=await nativeMissingFixture();
++    expect(await f.kv.get(KV.config,RATE)).toBeUndefined();
++    expect((await f.stats()).extraction).toMatchObject({available:true,hourlyUsed:0});
++    expect(await f.run()).toMatchObject({success:true,attempted:1,processed:1});
++    expect(await f.kv.get(KV.config,RATE)).toHaveLength(1);
++    expect((await f.stats()).extraction).toMatchObject({available:true,hourlyUsed:1});
++    expect(await f.run()).toMatchObject({success:true,attempted:0,unchanged:1});
++    expect(f.provider.compressBounded).toHaveBeenCalledTimes(1);
++  });
++  it.each([false,0,'',{}])('still refuses malformed persisted quota %j',async(value)=>{
++    const f=await nativeMissingFixture();await f.kv.set(KV.config,RATE,value);
++    expect((await f.stats()).extraction.available).toBe(false);
++    expect(await f.run()).toMatchObject({success:false,error:'graph_rate_state_invalid'});
++    expect(f.provider.compressBounded).not.toHaveBeenCalled();
++  });
++});

@@ -1,0 +1,197 @@
+--- a/src/triggers/api.ts
++++ b/src/triggers/api.ts
+@@ -59,6 +59,7 @@
+   isCrossAgentAccessPurpose,
+   validateSearchPurpose,
+   type AuthPrincipal,
++  type AuthorizedSearchScope,
+   type CrossAgentAccessPurpose,
+ } from "../scoped-auth.js";
+ import { stripPrivateData } from "../functions/privacy.js";
+@@ -1642,15 +1643,27 @@
+ 
+   sdk.registerFunction("api::sessions",
+     async (req: HttpRequest): Promise<Response> => {
+-      const authErr = checkAuth(req, secret);
+-      if (authErr) return authErr;
++      const authenticated = authenticateRequest(req, secret);
++      if (!authenticated.ok) return authenticated.response;
++      let sessionScope: AuthorizedSearchScope | undefined;
++      if (authenticated.principal.kind === "agent") {
++        const scoped = authorizeScopedSearch(authenticated.principal, {
++          project: asNonEmptyString(req.query_params?.["project"]) ?? undefined,
++        });
++        if (!scoped.ok) return scopeFailureResponse(scoped);
++        sessionScope = scoped.value;
++      }
+       const sessions = await kv.list<Session>(KV.sessions);
+       const validSessions = sessions.filter(
+         (session): session is Session =>
+           !!session &&
+           typeof session === "object" &&
+           typeof session.id === "string" &&
+-          session.id.length > 0,
++          session.id.length > 0 &&
++          (!sessionScope || sessionScope.scopeMode === "global" ||
++            (session.project === sessionScope.project &&
++              session.agentId === sessionScope.agentId &&
++              session.agentInstanceId === sessionScope.agentInstanceId)),
+       );
+       const normalizedAgentId =
+         typeof req.query_params?.["agentId"] === "string"
+@@ -1662,7 +1675,9 @@
+       const filterAgentId = wildcardAgent
+         ? undefined
+         : explicitAgentId ??
+-          (isAgentScopeIsolated() ? getAgentId() : undefined);
++          (sessionScope
++            ? sessionScope.scopeMode === "global" ? undefined : sessionScope.agentId
++            : isAgentScopeIsolated() ? getAgentId() : undefined);
+       const listQuery = parseListQuery(req.query_params);
+       let filtered = filterAgentId
+         ? validSessions.filter((s) => s.agentId === filterAgentId)
+@@ -1670,7 +1685,7 @@
+       const facets =
+         req.query_params?.["facets"] === "true"
+           ? sessionFacets(
+-              !wildcardAgent && isAgentScopeIsolated()
++              !sessionScope && !wildcardAgent && isAgentScopeIsolated()
+                 ? validSessions.filter((s) => s.agentId === getAgentId())
+                 : validSessions,
+             )
+--- a/src/scoped-auth.ts
++++ b/src/scoped-auth.ts
+@@ -384,6 +384,7 @@
+ 
+ export function isScopedMcpToolAllowed(principal: AuthPrincipal, toolName: string): boolean {
+   if (principal.kind === "admin") return true;
++  if (toolName === "memory_sessions") return [...principal.capabilities].some(c => c.startsWith("memory:read:"));
+   if(sharedMemoryEnabled() && ["memory_relations","memory_graph_query","memory_file_history","memory_patterns","memory_timeline","memory_lesson_recall","memory_insight_list","memory_slot_list","memory_slot_get"].includes(toolName))return [...principal.capabilities].some(c=>c.startsWith("memory:read:"));
+   if (toolName === "memory_outcome_review") return principal.capabilities.has("outcome:write");
+   if (toolName === "memory_workstream_snapshot") return principal.capabilities.has("lifecycle:mirror");
+--- a/test/scoped-api-auth.test.ts
++++ b/test/scoped-api-auth.test.ts
+@@ -382,12 +382,12 @@
+ });
+ 
+ describe("scoped MCP authorization", () => {
+-  it("advertises only the three scoped tools to an ordinary caller", async () => {
++  it("advertises the scoped read, session and write tools to an ordinary caller", async () => {
+     const { call } = harness();
+     const response = await call("mcp::tools::list");
+     expect(response.status_code).toBe(200);
+     expect(response.body.tools.map((tool: { name: string }) => tool.name)).toEqual([
+-      "memory_recall", "memory_save", "memory_smart_search",
++      "memory_recall", "memory_save", "memory_sessions", "memory_smart_search",
+     ]);
+   });
+ 
+--- /dev/null
++++ b/test/scoped-sessions-read.test.ts
+@@ -0,0 +1,106 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { InMemoryKV } from "../src/mcp/in-memory-kv.js";
++import { registerApiTriggers } from "../src/triggers/api.js";
++import { registerMcpEndpoints } from "../src/mcp/server.js";
++import { issueScopedToken, type ScopedCapability } from "../src/scoped-auth.js";
++
++const MASTER = "synthetic-session-read-master";
++type Response = { status_code: number; body: any };
++type Handler = (request: any) => Promise<Response>;
++
++function token(capabilities: ScopedCapability[] = ["memory:read:self", "memory:read:shared"]) {
++  const now = Math.floor(Date.now() / 1000);
++  return issueScopedToken({ v: 1, sub: "service:analyst-demo", agentId: "analyst-demo",
++    agentInstanceId: "analyst-demo@local", projects: ["DEMO_PROJECT"], capabilities, iat: now - 10, exp: now + 3600 }, MASTER);
++}
++
++async function setup(shared = true) {
++  vi.stubEnv("AGENTMEMORY_SHARED_CONTEXT", String(shared));
++  const handlers = new Map<string, Handler>();
++  const kv = new InMemoryKV();
++  const sdk = { registerFunction: (name: string, handler: Handler) => handlers.set(name, handler),
++    registerTrigger: vi.fn(), on: vi.fn(), trigger: async ({ function_id, payload }: any) => handlers.get(function_id)!(payload) };
++  registerApiTriggers(sdk as never, kv as never, MASTER);
++  registerMcpEndpoints(sdk as never, kv as never, MASTER);
++  for (const [id, agentId, agentInstanceId, project] of [
++    ["own", "analyst-demo", "analyst-demo@local", "DEMO_PROJECT"],
++    ["same-owner-other-instance", "analyst-demo", "analyst-demo@other", "DEMO_PROJECT"],
++    ["other-agent", "writer-demo", "writer-demo@demo", "DEMO_PROJECT"],
++    ["foreign-project", "analyst-demo", "analyst-demo@local", "OTHER"],
++    ["legacy", undefined, undefined, undefined],
++  ]) await kv.set("mem:sessions", id!, { id, agentId, agentInstanceId, project, startedAt: "2026-11-14", status: "completed" });
++  await kv.set("mem:summaries", "own", { sessionId: "own", narrative: "Synthetic summary" });
++  const request = (query_params: Record<string, string>, bearer = token()) => ({ method: "GET", headers: { authorization: `Bearer ${bearer}` }, query_params });
++  const read = (query: Record<string, string> = {}, bearer?: string) => handlers.get("api::sessions")!(request(query, bearer));
++  return { kv, handlers, request, read };
++}
++
++afterEach(() => vi.unstubAllEnvs());
++
++describe("native session listing with scoped credentials", () => {
++  it("shares existing and unattributed history under the shared-memory contract", async () => {
++    const { read } = await setup();
++    const response = await read({ agentId: "*", limit: "20" });
++    expect(response.status_code).toBe(200);
++    expect(response.body.sessions).toHaveLength(5);
++    expect(response.body.sessions.find((s: any) => s.id === "legacy").agentId).toBeUndefined();
++  });
++
++  it("filters before pagination and retains summaries through REST and MCP", async () => {
++    const { read, handlers } = await setup();
++    const args = { project: "DEMO_PROJECT", agentId: "analyst-demo", limit: 1 };
++    const rest = await read({ ...args, limit: "1" });
++    expect(rest.status_code).toBe(200);
++    const mcp = await handlers.get("mcp::tools::call")!({ headers: { authorization: `Bearer ${token()}` },
++      body: { name: "memory_sessions", arguments: args } });
++    expect(mcp.status_code).toBe(200);
++    expect(JSON.parse(mcp.body.content[0].text)).toEqual(rest.body);
++    const next = await read({ project: args.project, agentId: args.agentId, limit: "1", cursor: rest.body.nextCursor });
++    expect(new Set([...rest.body.sessions, ...next.body.sessions].map((s: any) => s.id))).toEqual(new Set(["own", "same-owner-other-instance"]));
++    expect([...rest.body.sessions, ...next.body.sessions].find((s: any) => s.id === "own").summary.narrative).toBe("Synthetic summary");
++  });
++
++  it("uses an explicit other author as a result filter in shared mode", async () => {
++    const { read } = await setup();
++    const response = await read({ agentId: "writer-demo", project: "DEMO_PROJECT" });
++    expect(response.status_code).toBe(200);
++    expect(response.body.sessions.map((s: any) => s.id)).toEqual(["other-agent"]);
++  });
++
++  it("restricts isolated reads and facets to the signed owner, instance and project", async () => {
++    const { read } = await setup(false);
++    const response = await read({ agentId: "*", facets: "true" });
++    expect(response.status_code).toBe(200);
++    expect(response.body.sessions.map((s: any) => s.id)).toEqual(["own"]);
++    expect(JSON.stringify(response.body.facets)).not.toMatch(/OTHER|codex|legacy|other-instance/);
++    expect((await read({ agentId: "writer-demo" })).body.sessions).toEqual([]);
++  });
++
++  it("rejects a foreign project in isolated mode", async () => {
++    const { read } = await setup(false);
++    expect((await read({ project: "OTHER" })).status_code).toBe(403);
++  });
++
++  it.each([true, false])("rejects credentials without read permission (shared=%s)", async (shared) => {
++    const { read } = await setup(shared);
++    expect((await read({}, token(["session:capture"]))).status_code).toBe(403);
++  });
++
++  it("rejects invalid signatures and retains the master path", async () => {
++    const { read } = await setup();
++    expect((await read({}, token() + "tampered")).status_code).toBe(401);
++    expect((await read({ agentId: "*" }, MASTER)).body.sessions).toHaveLength(5);
++  });
++
++  it("does not open the raw observation administrator endpoint", async () => {
++    const { handlers, request } = await setup();
++    expect((await handlers.get("api::observations")!(request({ sessionId: "own" }))).status_code).toBe(403);
++  });
++
++  it("does not advertise session history to a capture-only credential", async () => {
++    const { handlers, request } = await setup();
++    const response = await handlers.get("mcp::tools::list")!(request({}, token(["session:capture"])));
++    expect(response.status_code).toBe(200);
++    expect(response.body.tools.map((item: any) => item.name)).not.toContain("memory_sessions");
++  });
++});

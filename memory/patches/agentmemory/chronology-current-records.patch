@@ -1,0 +1,176 @@
+--- a/src/functions/smart-search.ts
++++ b/src/functions/smart-search.ts
+@@ -1,3 +1,4 @@
++import { activeEvidence, bindSource, type SourceBinding } from "./source-bindings.js";
+ import {retrieveSharedDerived} from "./shared-derived.js";
+ import { sharedMemoryEnabled } from "../state/memory-scope.js";
+ import type { GraphObservationAuthorization } from "./graph-retrieval.js";
+@@ -96,6 +97,7 @@
+     async (data: {
+       query?: string;
+       expandIds?: Array<string | { obsId: string; sessionId: string }>;
++      currentProjectRecords?: boolean;
+       limit?: number;
+       project?: string;
+       includeLessons?: boolean;
+@@ -129,7 +131,7 @@
+         ? undefined
+         : explicitAgentId ?? envAgentId;
+       const project =
+-        !sharedMemoryEnabled() && typeof data.project === "string" && data.project.trim()
++        (data.currentProjectRecords || !sharedMemoryEnabled()) && typeof data.project === "string" && data.project.trim()
+           ? data.project.trim()
+           : undefined;
+       const searchScope: SearchScope = resolveSearchScope({
+@@ -180,16 +182,34 @@
+           sessionId: string;
+           observation: CompressedObservation;
+           layer: SearchResultLayer;
++          ownerVersion?: { version: number; updatedAt: string; supersedes: string[] };
++          sourceBinding?: SourceBinding;
+         }> = [];
+ 
+         let attempted = 0;
+         for (let offset = 0; offset < items.length && expanded.length < 20; offset += 10) {
+           const batch = items.slice(offset, offset + 10);
+-          const results = await Promise.all(batch.map(({ obsId, sessionId }) => findObservation(kv, obsId, sessionId)));
++          const results = await Promise.all(batch.map(({ obsId, sessionId }) =>
++            findObservation(kv, obsId, sessionId, data.currentProjectRecords ? targetLayer : undefined)));
+           attempted += batch.length;
+           for (const result of results) {
+             if (!result) continue;
+-            const { observation, layer } = result;
++            const { observation, layer, memory } = result;
++            let sourceBinding: SourceBinding | undefined;
++            if (data.currentProjectRecords) {
++              if (observation.project !== data.project || observation.visibility !== "project" ||
++                (memory && memory.isLatest !== true)
++              ) continue;
++              if (layer === "observation") {
++                const session = await kv.get<Record<string, unknown>>(KV.sessions, observation.sessionId);
++                if (!session || session.project !== data.project || !activeEvidence(session)) continue;
++              }
++              try {
++                sourceBinding = bindSource(memory ? "memory" : "observation", memory ?? observation);
++              } catch {
++                continue;
++              }
++            }
+             if (!matchesSearchLayer(observation.id, observation.sessionId, targetLayer, layer)) continue;
+             if (searchScope && !matchesMemoryScope(memoryScopeMetadata(observation), searchScope)) continue;
+             if (!searchScope && filterAgentId && observation.agentId !== filterAgentId) continue;
+@@ -197,8 +217,20 @@
+             expanded.push({
+               obsId: observation.id,
+               sessionId: observation.sessionId,
+-              observation: withoutObservationSource(observation),
++              observation: data.currentProjectRecords ? {
++                id: observation.id, sessionId: observation.sessionId, project: observation.project,
++                timestamp: observation.timestamp, agentId: observation.agentId,
++                agentInstanceId: observation.agentInstanceId, visibility: observation.visibility,
++                recordState: observation.recordState, verificationState: observation.verificationState,
++              } as CompressedObservation : withoutObservationSource(observation),
+               layer,
++              ...(sourceBinding ? { sourceBinding } : {}),
++              ...(data.currentProjectRecords && memory ? {
++                ownerVersion: {
++                  version: memory.version, updatedAt: memory.updatedAt,
++                  supersedes: (memory.supersedes ?? []).slice(0, 100),
++                },
++              } : {}),
+             });
+           }
+         }
+@@ -216,7 +248,9 @@
+           returned: scoped.length,
+           truncated,
+         });
+-        return { mode: "expanded", results: scoped, truncated };
++        return { mode: "expanded", results: scoped, truncated,
++          ...(data.currentProjectRecords ? { currentProjectRecords: true } : {}),
++        };
+       }
+ 
+       if (!data.query || typeof data.query !== "string" || !data.query.trim()) {
+@@ -442,9 +476,13 @@
+   kv: StateKV,
+   obsId: string,
+   sessionIdHint?: string,
+-): Promise<{ observation: CompressedObservation; layer: SearchResultLayer } | null> {
+-  const memory = await kv.get<Memory>(KV.memories, obsId);
+-  if (memory) return { observation: memoryToObservation(memory), layer: "memory" };
++  currentLayer?: SearchLayer,
++): Promise<{ observation: CompressedObservation; layer: SearchResultLayer; memory?: Memory } | null> {
++  if (currentLayer !== "observation") {
++    const memory = await kv.get<Memory>(KV.memories, obsId);
++    if (memory) return { observation: memoryToObservation(memory), layer: "memory", memory };
++  }
++  if (currentLayer === "memory") return null;
+ 
+   if (sessionIdHint) {
+     const obs = await kv
+@@ -461,6 +499,7 @@
+     if (obs) return { observation: obs, layer: "observation" };
+   }
+ 
++  if (currentLayer !== undefined) return null;
+   const sessions = await kv.list<{ id: string }>(KV.sessions);
+   for (let i = 0; i < sessions.length; i += 5) {
+     const batch = sessions.slice(i, i + 5);
+--- a/src/triggers/api.ts
++++ b/src/triggers/api.ts
+@@ -2151,6 +2151,7 @@
+       req: HttpRequest<{
+         query?: string;
+         expandIds?: Array<string | { obsId: string; sessionId?: string }>;
++        currentProjectRecords?: boolean;
+         limit?: number;
+         project?: string;
+         includeLessons?: boolean;
+@@ -2200,6 +2201,13 @@
+         if (entry.sessionId !== undefined) return { obsId: entry.obsId.trim(), sessionId: entry.sessionId.trim() };
+         return entry.obsId.trim();
+       });
++      if (body.currentProjectRecords !== undefined && (
++        body.currentProjectRecords !== true || body.scopeMode !== "shared" ||
++        !asNonEmptyString(body.project) || expandIds?.length !== 1 || body.query !== undefined ||
++        (body.targetLayer !== "memory" && body.targetLayer !== "observation")
++      )) {
++        return { status_code: 400, body: { error: "currentProjectRecords requires one exact ID in shared project scope" } };
++      }
+       if (!body.query?.trim() && !expandIds?.length) {
+         return {
+           status_code: 400,
+@@ -2216,6 +2224,7 @@
+       const payload: Record<string, unknown> = {
+         query: body.query?.trim() || undefined,
+         expandIds,
++        currentProjectRecords: body.currentProjectRecords,
+         limit: req.body?.limit,
+         project: req.body?.project,
+         includeLessons: req.body?.includeLessons,
+@@ -2231,6 +2240,11 @@
+           : {}),
+       };
+       if (authenticated.principal.kind === "agent") {
++        const currentProject = body.currentProjectRecords ? body.project?.trim() : undefined;
++        if (currentProject && (
++          !authenticated.principal.projects.includes(currentProject) ||
++          !authenticated.principal.capabilities.has("memory:read:shared")
++        )) return { status_code: 403, body: { error: "forbidden_scope" } };
+         const scoped = authorizeScopedSearch(authenticated.principal, {
+           project: asNonEmptyString(body.project) ?? undefined,
+           agentId: asNonEmptyString(body.agentId) ?? undefined,
+@@ -2241,10 +2255,10 @@
+           purposeRef: asNonEmptyString(body.purposeRef) ?? undefined,
+         });
+         if (!scoped.ok) return scopeFailureResponse(scoped);
+-        payload.project = scoped.value.project;
++        payload.project = currentProject ?? scoped.value.project;
+         payload.agentId = scoped.value.agentId;
+         payload.agentInstanceId = scoped.value.agentInstanceId;
+-        payload.scopeMode = scoped.value.scopeMode;
++        payload.scopeMode = currentProject ? "shared" : scoped.value.scopeMode;
+         payload.targetAgentId = scoped.value.targetAgentId;
+         if (scoped.value.accessPurpose !== undefined) payload.accessPurpose = scoped.value.accessPurpose;
+         if (scoped.value.purposeRef !== undefined) payload.purposeRef = scoped.value.purposeRef;
