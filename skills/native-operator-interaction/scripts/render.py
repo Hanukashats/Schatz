@@ -3,6 +3,9 @@ import json
 import math
 import sys
 from html import escape
+from pathlib import Path
+import re
+
 
 
 def text(s):
@@ -80,9 +83,6 @@ def lab(m, lang):
     }})();</script>"""
 
 
-from pathlib import Path
-import re
-
 CREDIT = '<footer><span>✳\u3000Сделано по методике Schatz</span><a rel="noreferrer" href="https://github.com/Hanukashats/Schatz/tree/native-ml/skills/native-operator-interaction">Хочу такие ответы от своего ИИ ↗</a></footer>'
 
 
@@ -124,9 +124,135 @@ def studio(d):
     return re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
 
 
+
+PALETTES = {
+    'atlas': ('#fff5dc','#783827','#156758','Georgia'),
+    'lab': ('#edf3fc','#243b61','#584db1','system-ui'),
+    'business': ('#eaf4ef','#153b39','#046553','system-ui'),
+    'blueprint': ('#e2eef9','#16385b','#075692','monospace'),
+    'travel': ('#edf7fb','#14344b','#006b76','Georgia'),
+    'editorial': ('#f7eeea','#342b33','#96374e','Georgia'),
+    'play': ('#fff7dd','#37265e','#7250bc','system-ui'),
+    'system': ('#e6f4f2','#093e4b','#125c76','monospace'),
+}
+
+
+def decorate(d, page):
+    auto = ('lab' if 'lab' in d else 'play' if 'people' in d else
+            'business' if 'rows' in d else 'editorial')
+    key = d.get('theme', auto)
+    bg, ink, accent, face = PALETTES[key]
+    css = f"""<style>
+    body{{background:linear-gradient(145deg,{bg},white);color:{ink}}}
+    h1,h2{{font-family:{face};letter-spacing:-.025em}}h1{{border-top:5px solid {accent};padding-top:18px}}
+    .bar{{background:{accent}}}section,details{{box-shadow:0 12px 30px #2333420d}}
+    a{{color:inherit}}footer{{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}}
+    :focus-visible{{outline:3px solid #d48127;outline-offset:3px}}
+    @media print{{button,input{{display:none}}body{{background:white}}}}
+    </style>"""
+    return page.replace('<main>', css+'<main>', 1).replace('</main>', (CREDIT if d.get('brand', True) else '')+'</main>', 1)
+
+
+
+SPECIAL = {'finance': 'finance', 'volume': 'dimensions', 'network': 'nodes', 'geo': 'points'}
+
+
+def fallback(data, model):
+    """Встроенный ответ на том же входе для читателя без JavaScript."""
+    arr = data[SPECIAL[model]]
+    if model == 'volume':
+        answer = ' × '.join(map(str, arr)) + f' см → {math.prod(arr)/1000:g} л'
+    elif model == 'network':
+        answer = '; '.join(arr[a] + ' → ' + arr[b] for a, b in data['edges'])
+    elif model == 'finance':
+        price, cost, rent, sales = arr
+        answer = (f'За месяц: ({price} − {cost}) × {sales} − {rent} = '
+                  f'{(price-cost)*sales-rent} ₽.')
+    else:
+        total = 0
+        for (_, y1, x1, _), (_, y2, x2, _) in zip(arr, arr[1:]):
+            dy, dx = math.radians(y2-y1), math.radians(x2-x1)
+            h = (math.sin(dy/2)**2 + math.cos(math.radians(y1)) *
+                 math.cos(math.radians(y2)) * math.sin(dx/2)**2)
+            total += 12742.0176 * math.asin(math.sqrt(min(1, h)))
+        answer = ' → '.join(pt[0] for pt in arr) + f' · {total:.1f} км по дугам сферы.'
+    return ('<noscript><style>main{display:none}article{margin:auto;max-width:70ch;'
+            'padding:20px;overflow-wrap:anywhere}</style><article><h1>' + text(data['result']) +
+            '</h1><p>' + text(data['source']) + '</p><b>' + escape(answer) + '</b><p>' +
+            text(data['limit']) + '</p>Для интерактивного опыта откройте файл в браузере.</article></noscript>')
+
+
+def special(d, model):
+    if d.get('lang', 'ru') != 'ru':
+        raise ValueError('Russian components only')
+    key = SPECIAL[model]
+    data = {n: d[n] for n in ('result', 'source', 'limit')}
+    for value in data.values():
+        text(value)
+    arr = d[key]
+    if not isinstance(arr, list):
+        raise ValueError('List required')
+    if model in ('finance', 'volume'):
+        size, lo, hi = (4, 0, 1000000) if model == 'finance' else (3, 1, 100)
+        if len(arr) != size or any(type(x) is not int or not lo <= x <= hi for x in arr):
+            raise ValueError('Wrong number or range of parameters')
+    elif model == 'geo':
+        if not 2 <= len(arr) <= 12:
+            raise ValueError('Expected 2–12 points')
+        for name, lat, lon, note in arr:
+            text(name); text(note)
+            if any(type(x) not in (int,float) or not abs(x) <= bound for x,bound in ((lat,90),(lon,180))):
+                raise ValueError('Invalid coordinates')
+    else:
+        if not 2 <= len(arr) <= 8 or len({text(v).strip() for v in arr}) != len(arr):
+            raise ValueError('Expected 2–8 distinct nodes')
+        edges = d.get('edges')
+        if not isinstance(edges, list) or not 1 <= len(edges) <= 56:
+            raise ValueError('Missing or excessive connections')
+        for a,b in edges:
+            if a == b or any(type(x) is not int or not 0 <= x < len(arr) for x in (a,b)):
+                raise ValueError('Invalid connection')
+        if len(set(map(tuple, edges))) != len(edges):
+            raise ValueError('Duplicate connection')
+        data['edges'] = edges
+    data[key] = arr
+    template = (Path(__file__).resolve().parents[1]/'assets'/(model+'.html')).read_text(encoding='utf-8')
+    page = template.replace('@@footer@@', CREDIT if d.get('brand', True) else '')
+    page = page.replace('@@payload@@', escape(json.dumps(data, ensure_ascii=False)))
+    return page.replace('<main', fallback(data, model) + '<main', 1)
+
+
 def render(d):
-    if "model" in d or "stages" in d:
+    if not isinstance(d, dict):
+        raise ValueError('Ожидается один объект данных')
+    live = bool(set(d).intersection({'stages','model',*SPECIAL.values()}))
+    if live and set(d).intersection({'steps','lab','rows','people','anchors','theme','checks'}):
+        raise ValueError('Не совмещайте интерактивную модель с другим шаблоном')
+    if 'stages' in d and ('flow' != d.get('model', 'flow') or any(k in d for k in SPECIAL.values())):
+        raise ValueError('Для этапов нужна отдельная модель')
+    try:
+        return dispatch(d)
+    except (TypeError, KeyError, OverflowError) as err:
+        raise ValueError('Неверные поля или формат входных данных') from err
+
+
+def dispatch(d):
+    if type(d.get('brand', True)) is not bool:
+        raise ValueError('brand must be boolean')
+    kinds = [name for name, field in SPECIAL.items() if field in d]
+    if len(kinds) > 1:
+        raise ValueError('Choose one model')
+    if kinds:
+        if d.get('model', kinds[0]) != kinds[0]:
+            raise ValueError('Model mismatch')
+        return special(d, kinds[0])
+    if 'model' in d or 'stages' in d:
         return studio(d)
+    raw = classic(d)
+    return decorate(d, raw) if d.get('edition') == 'studio' or 'theme' in d else raw
+
+
+def classic(d):
     lang = text(d['lang'])
     body = [f'<h1>{text(d["result"])}</h1>', f'<p>{text(d["source"])}</p>']
     if 'lab' in d:
@@ -174,4 +300,10 @@ summary{cursor:pointer;color:#004e72;font-weight:bold}footer{border-left:5px sol
 </style>"""
 
 if __name__ == '__main__':
-    print(render(json.load(sys.stdin)))
+    try:
+        raw = sys.stdin.buffer.read(524289)
+        if len(raw) > 524288:
+            raise ValueError('Лимит входного файла: 512 КиБ')
+        sys.stdout.buffer.write((render(json.loads(raw.decode('utf-8-sig'))) + '\n').encode('utf-8'))
+    except (ValueError, RecursionError, UnicodeError) as err:
+        sys.exit('Проверьте входные данные: ' + str(err)[:160])

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карта зависимостей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#172e47;font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:980px;margin:auto;padding:clamp(14px,4vw,44px)}
+h1{font-size:clamp(26px,5vw,42px);letter-spacing:-.04em;line-height:1.12;margin:0 0 12px}
+p{margin:6px 0}#result{font-size:1.15rem;font-weight:600}small,details,.note{font-size:.91rem;color:#486078}
+section{margin:20px 0;background:white;border:1px solid #cedbe7;border-radius:20px;overflow:hidden}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid #dae4ed}
+button,summary{font:inherit;cursor:pointer}button{border:1px solid #95abbe;border-radius:12px;min-height:44px;background:white;color:inherit;padding:8px 14px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}button:hover:enabled{border-color:#1758c7} :focus-visible{outline:3px solid #c65910;outline-offset:3px}
+.layout{display:grid;grid-template-columns:3fr 2fr}
+#map{position:relative;display:grid;justify-items:center;align-content:center;gap:16px;padding:30px 0;background:radial-gradient(#dbe5ed 1px,transparent 1px) center/16px 16px,#f8fbff}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{position:relative;width:58%;min-height:48px;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;box-shadow:0 3px 0 #203d5810}
+.node span{min-width:0}.node b{flex:none;border-radius:50%;background:#e8eff6;width:26px;line-height:26px;text-align:center;font-size:14px}
+.node.hit{background:#d7f6ec;border-color:#058066;color:#005947}.hit b{background:#00775d;color:white}
+.node[aria-pressed=true]{color:white;background:#1a50bb;border-color:#163f92;box-shadow:0 0 0 4px #d1e2ff}.node[aria-pressed=true] b{color:#1747a2;background:white}
+aside{padding:20px;border-left:1px solid #dbe5ed}h2{font-size:1.18rem;line-height:1.3;margin:0 0 10px;color:#1747a2}h3{font-size:.95rem;color:#006550;margin:16px 0 4px}ul{padding-left:20px;margin:0}li{margin:4px 0}
+details{border-top:1px solid #dbe5ed;padding:0 18px 10px}summary{padding:12px 0 4px;font-weight:600}
+@media(max-width:700px){.layout{display:block}aside{border-left:none;border-top:1px solid #dbe5ed}.node{font-size:.92rem;padding:7px;gap:6px}#map{gap:12px}.bar{font-size:.9rem}}
+@media print{#reset{display:none}section{overflow:visible}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main data-payload="@@payload@@">
+<h1>Карта зависимостей</h1>
+<p id="result"></p>
+<p class="note" id="limit"></p>
+<noscript>Для построения карты включите JavaScript.</noscript>
+<section hidden aria-label="Схема связей">
+<div class="bar"><strong id="counts"></strong><button id="reset">Сбросить выбор</button></div>
+<div class="layout">
+<div id="map" role="group" aria-label="Выберите узел">
+<svg aria-hidden="true"><defs>
+<marker id="normal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#607c96"/></marker>
+<marker id="active" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#00775d"/></marker>
+</defs><g fill="none"></g></svg>
+</div>
+<aside><div id="status" role="status" aria-atomic="true"></div><p class="note">Стрелка идёт от источника к зависимому узлу. Синий — выбранный узел, зелёный — его каскад.</p></aside>
+</div>
+<details><summary>Все прямые связи</summary><ul id="links"></ul></details>
+</section>
+<p class="note" id="source"></p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const map = $('map'), lines = map.querySelector('g'), status = $('status');
+  let data;
+  try {
+    data = JSON.parse(document.querySelector('main').dataset.payload);
+    const {nodes,edges} = data;
+    if (!Array.isArray(nodes) || nodes.length < 2 || nodes.length > 8 ||
+        !nodes.every(n => typeof n === 'string') || !Array.isArray(edges) ||
+        !edges.every(e => Array.isArray(e) && e.length === 2 &&
+          e.every(i => Number.isInteger(i) && i >= 0 && i < nodes.length))) throw Error();
+  } catch {
+    $('result').textContent = 'Не удалось построить карту. Проверьте названия узлов и индексы связей.';
+    return;
+  }
+  const {nodes, result, limit, source} = data;
+  const next = nodes.map(() => new Set());
+  for (const [a,b] of data.edges) next[a].add(b);
+  const edges = next.flatMap((targets,a) => [...targets].map(b => [a,b]));
+  const label = i => `${i+1}. ${nodes[i]}`;
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  $('result').textContent = result ?? '';
+  $('limit').textContent = limit ? `Ограничение: ${limit}` : '';
+  $('source').textContent = source ? `Источник: ${source}` : '';
+  $('counts').textContent = `Узлов: ${nodes.length} · Связей: ${edges.length}`;
+  for (const [a,b] of edges) add($('links'),'li',`${label(a)} → ${label(b)}`);
+  if (!edges.length) add($('links'),'li','Связей нет');
+  let selected = -1, distance = new Map();
+  const buttons = nodes.map((name,i) => {
+    const btn = add(map,'button','');
+    btn.className = 'node';
+    add(btn,'b',i+1);
+    add(btn,'span',name);
+    btn.onclick = () => select(selected === i ? -1 : i);
+    return btn;
+  });
+  function cascade(start) {
+    const depth = new Map(), queue = [];
+    if (start >= 0) { depth.set(start,0); queue.push(start); }
+    for (const a of queue) for (const b of next[a]) {
+      if (depth.has(b)) continue;
+      depth.set(b,depth.get(a)+1);
+      queue.push(b);
+    }
+    return depth;
+  }
+  function select(i) {
+    selected = i;
+    distance = cascade(i);
+    $('reset').disabled = i < 0;
+    buttons.forEach((btn,j) => {
+      btn.setAttribute('aria-pressed',String(i === j));
+      btn.classList.toggle('hit',distance.has(j) && i !== j);
+    });
+    status.replaceChildren();
+    if (i < 0) {
+      add(status,'h2','Что зависит от узла?');
+      add(status,'p','Выберите узел на карте, чтобы увидеть прямые и косвенные зависимости.');
+    } else {
+      add(status,'h2',label(i));
+      add(status,'p',distance.size === 1 ? 'Других зависимых узлов нет.' : `Зависимых узлов: ${distance.size-1}`);
+      let step = 0, list;
+      for (const [j,d] of distance) {
+        if (!d) continue;
+        if (d !== step) {
+          step = d;
+          add(status,'h3',d === 1 ? 'Напрямую' : `Шаг ${d}`);
+          list = add(status,'ul','');
+        }
+        add(list,'li',label(j));
+      }
+      if (edges.some(([a,b]) => b === i && distance.has(a))) add(status,'p','Есть обратная связь с выбранным узлом.');
+    }
+    draw();
+  }
+  function draw() {
+    const box = map.getBoundingClientRect();
+    const rects = buttons.map(btn => btn.getBoundingClientRect());
+    lines.replaceChildren();
+    for (const [a,b] of edges) {
+      const from = rects[a], to = rects[b], side = b >= a ? 1 : -1;
+      const x = (side > 0 ? from.right : from.left) - box.left + side*2;
+      const reach = Math.min(box.width*.19,110);
+      const bend = x + side*(18 + (reach-18)*Math.abs(a-b)/(nodes.length-1));
+      const y = from.top - box.top + from.height/2 - (a === b ? 13 : side*5);
+      const z = to.top - box.top + to.height/2 + (a === b ? 13 : side*5);
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      const on = distance.has(a);
+      const ctrl = a === b ? x+reach : bend;
+      path.setAttribute('d',`M${x} ${y} C${ctrl} ${y} ${ctrl} ${z} ${x} ${z}`);
+      path.setAttribute('stroke',on ? '#00775d' : '#607c96');
+      path.setAttribute('stroke-width',on ? 3 : 1.7);
+      path.setAttribute('marker-end',on ? 'url(#active)' : 'url(#normal)');
+      if (!on && selected >= 0) path.setAttribute('opacity','.22');
+      if (on) lines.append(path); else lines.prepend(path);
+    }
+  }
+  $('reset').onclick = () => select(-1);
+  document.addEventListener('keydown',e => { if (e.key === 'Escape') select(-1); });
+  document.querySelector('main section').hidden = false;
+  select(-1);
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(draw);
+    [map,...buttons].forEach(el => observer.observe(el));
+  } else window.addEventListener('resize',draw);
+})();
+</script>
+@@footer@@
+</body>
+</html>
