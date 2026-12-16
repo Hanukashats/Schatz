@@ -7,14 +7,14 @@
 Нужны Git и Python 3.11+ с SQLite и поддержкой JSON. Пример работает без ключей, Docker и внешних API.
 
 ```sh
-git clone --branch agi-space-brain --single-branch https://github.com/Hanukashats/AI_DEMOS.git
-cd AI_DEMOS
+git clone --branch agi-space-brain --single-branch https://github.com/Hanukashats/Schatz.git agi-space-brain
+cd agi-space-brain
 python3 timeline/demo.py
 ```
 
 Откройте локальный адрес из терминала, вставьте временный токен в поле доступа и нажмите **Открыть**. В сценарии **Запоздалый отчёт** измените время получения данных. В 10:22 наблюдатель видел цель в работе. К 10:35 пришло подтверждение, что цель была выполнена ещё в 10:20. Обе версии доступны для проверки.
 
-В этом режиме события вымышлены. Ctrl+C останавливает сервер и удаляет временный индекс. Отдельная ветка `main` сохраняет прежнюю демонстрацию AgentMemory Standalone.
+В этом режиме события вымышлены. Ctrl+C останавливает сервер и удаляет временный индекс.
 
 ## Из чего состоит проект
 
