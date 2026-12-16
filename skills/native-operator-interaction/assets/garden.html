@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Десять новых деревьев или удвоение сада?</title><style>
+body{font:18px/1.5 system-ui;background:#f2f6f7;color:#122c42;margin:0;overflow-wrap:anywhere}
+main{max-width:740px;margin:auto;padding:5%}h1{font-size:clamp(26px,5vw,41px);line-height:1.13}
+h2{font-size:22px}section,li,details,footer{background:white;padding:18px;border-radius:15px;margin:14px 0}
+section p{margin:8px 0}aside{background:#e5e9ef;border-left:4px solid #536376;padding:12px}
+ol{list-style:none;padding:0}li{position:relative;margin:28px 0;border:2px solid #157265}
+li+li:before{content:'↓';position:absolute;top:-30px;left:48%}
+.rail,.bar{height:16px;border-radius:4px;background:#dfe8ef}.bar{background:#086f68}
+summary{cursor:pointer;color:#004e72;font-weight:bold}footer{border-left:5px solid #b65b00}
+@media print{*{print-color-adjust:exact}li,section{break-inside:avoid}}
+</style><main><h1>Десять новых деревьев или удвоение сада?</h1><p>Мысленный эксперимент · в обоих садах вначале по одному дереву. Горизонт — семь сезонов.</p><section class="lab" data-frames="[[&quot;0&quot;, 1, 1, &quot;Оба сада стартуют с одного дерева.&quot;], [&quot;1&quot;, 11, 2, &quot;Одиннадцать против двух. Кажется, победитель очевиден.&quot;], [&quot;2&quot;, 21, 4, &quot;Посмотри на пунктир: он постепенно становится круче.&quot;], [&quot;3&quot;, 31, 8, &quot;Второй сад добавил четыре дерева.&quot;], [&quot;4&quot;, 41, 16, &quot;Прибавка второго сада — восемь. Пока меньше десяти.&quot;], [&quot;5&quot;, 51, 32, &quot;Теперь прибавка больше десяти, но первое место ещё не изменилось.&quot;], [&quot;6&quot;, 61, 64, &quot;Обгон! Второй сад добавил сразу 32 дерева.&quot;], [&quot;7&quot;, 71, 128, &quot;Разрыв растёт. Вернись к пятому сезону: темп и размер — разные вещи.&quot;]]">
+    <small>01 / ПРОВЕРКА ИНТУИЦИИ</small><h2>Когда второй сад обгонит первый?</h2>
+    <p>В первом саду каждый сезон высаживают десять деревьев. Во втором каждое дерево даёт один новый саженец. Предскажи момент обгона, затем нажми «Пуск».</p>
+    <div id="stage" hidden>
+    <strong id="stamp"></strong>
+    <svg viewBox="0 0 320 158" aria-hidden="true" style="width:100%">
+    <path d="M10 10V146H308 M10 78H308" stroke="#58718b" fill="none"/>
+    <polyline id="one" stroke="#64e2d0"/><polyline id="two" stroke="#ffca74" stroke-dasharray="6 4"/>
+    <circle r="5" fill="#64e2d0"/><rect width="8" height="8" fill="#ffca74"/></svg>
+    <div class="pair"><span>● Прибавляем 10<b id="a"></b></span><span>■ Удваиваем<b id="b"></b></span></div>
+    <label>Сезон<input id="slide" type="range" min="0" max="7" value="0"></label>
+    <button id="go">Пуск</button> <button id="again">Сначала</button>
+    <p id="note" aria-live="polite"></p></div>
+    <details><summary>Все значения · шт.</summary><table><tr><th>Сезон</th><th>Прибавляем 10</th><th>Удваиваем</th></tr><tr><th>0</th><td>1</td><td>1</td></tr><tr><th>1</th><td>11</td><td>2</td></tr><tr><th>2</th><td>21</td><td>4</td></tr><tr><th>3</th><td>31</td><td>8</td></tr><tr><th>4</th><td>41</td><td>16</td></tr><tr><th>5</th><td>51</td><td>32</td></tr><tr><th>6</th><td>61</td><td>64</td></tr><tr><th>7</th><td>71</td><td>128</td></tr></table></details>
+    <details><summary>Почему так?</summary><p>В первом саду постоянна прибавка: 1 + 10 × сезон. Во втором постоянен множитель: 2 в степени номера сезона. Такой рост называют экспоненциальным.</p></details></section>
+    <style>.lab{background:#102944;color:white;padding:clamp(14px,4vw,36px)}.lab small,#stamp{color:#99eddf;letter-spacing:.07em}.lab polyline{fill:none;stroke-width:3}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#64e2d0}.pair span+span{color:#ffca74}.pair b{display:block;font-size:1.28em}.lab input{display:block;width:100%;margin:12px 0 22px;accent-color:#66e8cb}.lab button{padding:11px 14px;border:0;border-radius:22px;font:inherit;cursor:pointer}#go{background:#64e2d0}.lab details{color:#122c42;padding:12px}table{width:100%;table-layout:fixed;font-size:.88em}td{text-align:center}</style>
+    <script>(()=>{
+    const el=id=>document.getElementById(id), root=document.querySelector('.lab');
+    const rows=JSON.parse(root.dataset.frames), slider=el('slide'), btn=el('go'), start=btn.textContent;
+    const peak=Math.max(1,...rows.flatMap(r=>r.slice(1,3))), x=i=>10+298*i/(rows.length-1), y=v=>146-136*v/peak;
+    let timer;
+    function draw(i){
+      slider.value=i;const r=rows[i];el('stamp').textContent=r[0];el('note').textContent=r[3];
+      for(const k of [1,2]){
+        el(k===1?'a':'b').textContent=r[k].toLocaleString(document.documentElement.lang,{maximumFractionDigits:10})+' '+root.querySelector('summary').textContent.split(' · ').slice(1).join(' · ');
+        el(k===1?'one':'two').setAttribute('points',rows.slice(0,i+1).map((v,j)=>x(j)+','+y(v[k])).join(' '));
+      }
+      const c=root.querySelector('circle'),s=root.querySelector('rect');
+      c.setAttribute('cx',x(i));c.setAttribute('cy',y(r[1]));s.setAttribute('x',x(i)-4);s.setAttribute('y',y(r[2])-4);
+    }
+    function stop(){clearInterval(timer);timer=null;btn.textContent=start}
+    slider.oninput=()=>{stop();draw(+slider.value)};el('again').onclick=()=>{stop();draw(0)};
+    btn.onclick=()=>{if(timer)return stop();if(+slider.value===rows.length-1)draw(0);
+      btn.textContent='Пауза';timer=setInterval(()=>{draw(+slider.value+1);if(+slider.value===rows.length-1)stop()},1200)};
+    draw(0);el('stage').hidden=false;
+    })();</script><section><p>✓ Есть начальный запас.</p><p>✓ В конце сезона прибавляются деревья.</p><p>✓ Новые деревья тоже могут давать саженцы.</p><aside>→ Когда прирост зависит от всего запаса, маленькое преимущество в темпе со временем меняет лидера.</aside></section><details><summary>А если начать второй сад с двух деревьев?</summary><p>Обгон на сезон раньше: в пятом сезоне будет 64 против 51.</p></details><footer>Это модель, а не прогноз урожая. Место, вода и время созревания в ней не ограничены. Линии соединяют отдельные сезоны.</footer></main></html>

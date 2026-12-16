@@ -36,3 +36,12 @@ class Visual(unittest.TestCase):
             self.d['rows'][0][1] = bad
             with self.assertRaises(ValueError):
                 render(self.d)
+
+    def test_lab(self):
+        d = json.loads((skill / 'assets/garden.txt').read_text())
+        self.assertEqual(render(d).strip(), (skill / 'assets/garden.html').read_text().strip())
+        d['lab']['frames'][1][3] = '</script><img src=x>'
+        self.assertNotIn('<img src=x>', render(d))
+        d['lab']['frames'][1][1] = -1
+        with self.assertRaises(ValueError):
+            render(d)

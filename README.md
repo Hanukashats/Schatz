@@ -8,7 +8,9 @@
 
 [Русский](README.ru.md) · [Install](docs/INSTALL.md) · [Research](docs/RESEARCH.md) · [Provenance](docs/PROVENANCE.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-> **0.3.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
+[Interactive experiment: two gardens](skills/native-operator-interaction/assets/garden.html)
+
+> **0.4.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
 
 [Repository](https://github.com/Hanukashats/Schatz) · [Historical v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 

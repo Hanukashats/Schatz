@@ -1,9 +1,9 @@
 ---
 name: native-operator-interaction
-description: Explain complex agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
+description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Native Operator Interaction
@@ -19,6 +19,12 @@ For complex explanations, comparisons and reports, **deliver a visual, not an of
 3. Comparable measurements → chart actual quantities with units, zero baseline for bars and a source. For time trends prefer a line with real time intervals. No numbers? Draw a process, not fake bars. See [visual guide](references/visual.md) for Microsoft Power BI design principles.
 4. If local execution is allowed, adapt [input](assets/queue.txt) to the actual question and run `python3 scripts/render.py < input.json > report.html` from this skill directory using fresh paths. Deliver the generated file, not just code or a local path. Without Python, draw inline using SVG or labelled text arrows. Never pass off the demo as user evidence.
 5. Check the delivered view: labels readable on a phone, graphic matches numbers, source and uncertainty visible. If files are blocked, put a compact diagram directly in chat. No hidden runtime or install is required.
+
+## Required experience for complex explanations
+
+Do not wait for the user to request a visual. Deliver a compact answer plus a working experiment when files are allowed. First read [the playbook](references/visual.md). Map a familiar story to the real objects and name its breaking point. Ask one prediction without blocking the answer. Let the reader change one condition, observe the same objects and inspect the surprising transition. Reveal the rule in everyday words before notation. End with a different case and an actionable implication.
+
+For paired quantities use `lab` in [the input example](assets/garden.txt); render and test the actual values, not the sample. With no numbers, use an ordered scheme and `checks` to reveal consequences. With no HTML, show two labelled states and a worked what-if directly. Do not mix measured facts and simulation. Verify first, turning and last states. Never imply that a chart alone proves cause.
 
 ## Boundaries
 
@@ -70,4 +76,4 @@ For progress updates, report only a meaningful change, its evidence and the next
 
 ## Release and license
 
-Version 0.3.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+Version 0.4.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.

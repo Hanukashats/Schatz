@@ -23,15 +23,73 @@ def series(rows, unit):
         yield f'<div class="rail"><div class="bar" style="width:{value / peak * 100:.5f}%"></div></div>'
 
 
+
+def lab(m, lang):
+    ru = lang.startswith('ru')
+    def tr(a, b):
+        return a if ru else b
+    frames = m['frames']
+    if not 2 <= len(frames) <= 61:
+        raise ValueError('2–61 ordered states')
+    data = []
+    for label, a, b, note in frames:
+        text(label)
+        text(note)
+        if not all(type(v) in (float, int) and 0 <= v <= 1e15 for v in (a, b)):
+            raise ValueError('Compare nonnegative finite numbers in one unit')
+        data.append([label, a, b, note])
+    title, unit = text(m['question']), text(m['unit'])
+    first, second = map(text, m['names'])
+    table = ''.join(f'<tr><th>{text(l)}</th><td>{a}</td><td>{b}</td></tr>' for l,a,b,_ in data)
+    payload = escape(json.dumps(data, ensure_ascii=False))
+    return f"""<section class="lab" data-frames="{payload}">
+    <small>01 / {tr('ПРОВЕРКА ИНТУИЦИИ','PREDICT & TEST')}</small><h2>{title}</h2>
+    <p>{text(m['analogy'])}</p>
+    <div id="stage" hidden>
+    <strong id="stamp"></strong>
+    <svg viewBox="0 0 320 158" aria-hidden="true" style="width:100%">
+    <path d="M10 10V146H308 M10 78H308" stroke="#58718b" fill="none"/>
+    <polyline id="one" stroke="#64e2d0"/><polyline id="two" stroke="#ffca74" stroke-dasharray="6 4"/>
+    <circle r="5" fill="#64e2d0"/><rect width="8" height="8" fill="#ffca74"/></svg>
+    <div class="pair"><span>● {first}<b id="a"></b></span><span>■ {second}<b id="b"></b></span></div>
+    <label>{text(m['axis'])}<input id="slide" type="range" min="0" max="{len(data)-1}" value="0"></label>
+    <button id="go">{tr('Пуск','Play')}</button> <button id="again">{tr('Сначала','Reset')}</button>
+    <p id="note" aria-live="polite"></p></div>
+    <details><summary>{tr('Все значения','All values')} · {unit}</summary><table><tr><th>{text(m['axis'])}</th><th>{first}</th><th>{second}</th></tr>{table}</table></details>
+    <details><summary>{tr('Почему так?','Why?')}</summary><p>{text(m['rule'])}</p></details></section>
+    <style>.lab{{background:#102944;color:white;padding:clamp(14px,4vw,36px)}}.lab small,#stamp{{color:#99eddf;letter-spacing:.07em}}.lab polyline{{fill:none;stroke-width:3}}.pair{{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#64e2d0}}.pair span+span{{color:#ffca74}}.pair b{{display:block;font-size:1.28em}}.lab input{{display:block;width:100%;margin:12px 0 22px;accent-color:#66e8cb}}.lab button{{padding:11px 14px;border:0;border-radius:22px;font:inherit;cursor:pointer}}#go{{background:#64e2d0}}.lab details{{color:#122c42;padding:12px}}table{{width:100%;table-layout:fixed;font-size:.88em}}td{{text-align:center}}</style>
+    <script>(()=>{{
+    const el=id=>document.getElementById(id), root=document.querySelector('.lab');
+    const rows=JSON.parse(root.dataset.frames), slider=el('slide'), btn=el('go'), start=btn.textContent;
+    const peak=Math.max(1,...rows.flatMap(r=>r.slice(1,3))), x=i=>10+298*i/(rows.length-1), y=v=>146-136*v/peak;
+    let timer;
+    function draw(i){{
+      slider.value=i;const r=rows[i];el('stamp').textContent=r[0];el('note').textContent=r[3];
+      for(const k of [1,2]){{
+        el(k===1?'a':'b').textContent=r[k].toLocaleString(document.documentElement.lang,{{maximumFractionDigits:10}})+' '+root.querySelector('summary').textContent.split(' · ').slice(1).join(' · ');
+        el(k===1?'one':'two').setAttribute('points',rows.slice(0,i+1).map((v,j)=>x(j)+','+y(v[k])).join(' '));
+      }}
+      const c=root.querySelector('circle'),s=root.querySelector('rect');
+      c.setAttribute('cx',x(i));c.setAttribute('cy',y(r[1]));s.setAttribute('x',x(i)-4);s.setAttribute('y',y(r[2])-4);
+    }}
+    function stop(){{clearInterval(timer);timer=null;btn.textContent=start}}
+    slider.oninput=()=>{{stop();draw(+slider.value)}};el('again').onclick=()=>{{stop();draw(0)}};
+    btn.onclick=()=>{{if(timer)return stop();if(+slider.value===rows.length-1)draw(0);
+      btn.textContent='{tr('Пауза','Pause')}';timer=setInterval(()=>{{draw(+slider.value+1);if(+slider.value===rows.length-1)stop()}},1200)}};
+    draw(0);el('stage').hidden=false;
+    }})();</script>"""
+
 def render(d):
     lang = text(d['lang'])
     body = [f'<h1>{text(d["result"])}</h1>', f'<p>{text(d["source"])}</p>']
+    if 'lab' in d:
+        body.append(lab(d['lab'], lang))
     if 'anchors' in d:
         if len(d['anchors']) != 3:
             raise ValueError('Three familiar anchors required')
         body.append('<section>' + ''.join('<p>✓ ' + text(s) + '</p>' for s in d['anchors'])
                     + '<aside>→ ' + text(d['concept']) + '</aside></section>')
-    if not d.get('steps') and not d.get('rows'):
+    if not d.get('steps') and not d.get('rows') and not d.get('lab'):
         raise ValueError('Need a process or measurements')
     if 'steps' in d:
         body.append('<ol>')
