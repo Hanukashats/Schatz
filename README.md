@@ -8,9 +8,9 @@
 
 [Русский](README.ru.md) · [Install](docs/INSTALL.md) · [Research](docs/RESEARCH.md) · [Provenance](docs/PROVENANCE.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-> **0.2.0 · Initial experimental public release.** This package makes no claim of proven superiority. End-to-end client compatibility is **unknown / untested**; benefits to human understanding, decision quality, or speed are **untested**. Static package checks do not establish those outcomes.
+> **0.3.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
 
-[Repository](https://github.com/Hanukashats/Schatz) · [Download v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
+[Repository](https://github.com/Hanukashats/Schatz) · [Historical v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 
 **One file to open. Three levels of detail. Your decision stays yours.**
 
@@ -44,7 +44,7 @@ The file uses HTML, CSS, SVG, and a small inline script. It has no library depen
 
 ## Install one skill
 
-1. Download the source or skill archive from the [v0.2.0 release page](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0).
+1. [Download native-ml](https://github.com/Hanukashats/Schatz/archive/refs/heads/native-ml.zip). Keep `scripts/`; the historical release lacks the renderer.
 2. Inspect the files, including active HTML, before loading them.
 3. Copy the entire `skills/native-operator-interaction` folder—including `LICENSE`, `references/`, and `assets/`—into **one** project discovery directory below. Preserve an existing installation; cancel rather than merge or overwrite it.
 4. Confirm actual skill loading in your client, then try a harmless synthetic request.

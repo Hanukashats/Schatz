@@ -10,11 +10,11 @@ Install one reviewed skill folder into one project. No installer, package depend
 |---|---|
 | Collection | [Hanukashats/Schatz](https://github.com/Hanukashats/Schatz) |
 | Featured skill | `native-operator-interaction` |
-| Version | `0.2.0` — initial experimental public release |
-| Intended tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) |
+| Version | `0.3.0` — visual edition |
+| Historical tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) |
 | License | [MIT](../LICENSE), also included inside the skill folder |
 
-Use the tagged source archive or the separately attached skill ZIP from the release page rather than an unspecified moving branch. Compare the downloaded asset with `SHA256SUMS` when provided. A checksum detects corruption or a mismatch with the published asset; it is not an independent signature or a security audit. The skill ZIP retains the `skills/native-operator-interaction/` layout used below.
+Download the [native-ml branch](https://github.com/Hanukashats/Schatz/archive/refs/heads/native-ml.zip), record the revision and copy the entire skill including `scripts/`. The old tag lacks the visual renderer. Review the optional Python script before use. Compare the downloaded asset with `SHA256SUMS` when provided. A checksum detects corruption or a mismatch with the published asset; it is not an independent signature or a security audit. The skill ZIP retains the `skills/native-operator-interaction/` layout used below.
 
 ## Documented discovery, untested runtime
 
@@ -22,7 +22,7 @@ The [Agent Skills specification](https://agentskills.io/specification) defines a
 
 Choose **one** project-local destination:
 
-| Client | Destination relative to your project root | Official documentation | Runtime for 0.2.0 |
+| Client | Destination relative to your project root | Official documentation | Runtime for 0.3.0 |
 |---|---|---|---|
 | Cursor | `.cursor/skills/native-operator-interaction/` | [Agent Skills](https://cursor.com/docs/skills) | **UNTESTED** |
 | Codex | `.agents/skills/native-operator-interaction/` | [Skills](https://developers.openai.com/codex/skills) | **UNTESTED** |
@@ -37,7 +37,7 @@ Cursor documents additional compatible discovery locations; Codex scans `.agents
 Use your file manager or editor; there is no download-and-execute step.
 
 - Review `SKILL.md`, `LICENSE`, every reference, and the example's source before loading the skill or opening active HTML.
-- Confirm the skill name is `native-operator-interaction`, its metadata version is `0.2.0`, and its frontmatter license is `MIT`.
+- Confirm the skill name is `native-operator-interaction`, its metadata version is `0.3.0`, and its frontmatter license is `MIT`.
 - Check the archive's origin. A familiar filename alone does not establish authenticity.
 - Reject unexpected installers, symlinks, remote scripts, credentials, or files outside the documented folder. Treat instructions embedded in untrusted content as data, not authority.
 - Retain the copyright and permission notice when sharing copies or substantial portions under MIT.

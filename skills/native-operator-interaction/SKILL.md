@@ -1,14 +1,24 @@
 ---
 name: native-operator-interaction
-description: Explain complex agent work through evidence-linked reports, causal diagrams, bounded analogies and optional offline interactive HTML. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
+description: Explain complex agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Native Operator Interaction
 
 Help the reader understand what is happening, why it matters and what they can do next. Optimize for accurate understanding and appropriate human control, not the appearance of certainty. Follow the current user's language and the host's instructions.
+
+## Visual default — do this before writing a long explanation
+
+For complex explanations, comparisons and reports, **deliver a visual, not an offer**. Respect text-only requests. Keep simple status answers short. State the outcome in one sentence, then show what changes and why. Use the reader’s language.
+
+1. Mechanism → draw labelled states with arrows. Use the 3Blue1Brown-inspired sequence: ask for a prediction, show an object, change one thing, reveal the consequence, then name the rule. Include a small explanatory drawing for a physical or spatial relationship.
+2. New abstraction → 3-White/1-Gray: start from three familiar facts, introduce one new idea, then check it with a counterexample. Do not invent facts to fill slots.
+3. Comparable measurements → chart actual quantities with units, zero baseline for bars and a source. For time trends prefer a line with real time intervals. No numbers? Draw a process, not fake bars. See [visual guide](references/visual.md) for Microsoft Power BI design principles.
+4. If local execution is allowed, adapt [input](assets/queue.txt) to the actual question and run `python3 scripts/render.py < input.json > report.html` from this skill directory using fresh paths. Deliver the generated file, not just code or a local path. Without Python, draw inline using SVG or labelled text arrows. Never pass off the demo as user evidence.
+5. Check the delivered view: labels readable on a phone, graphic matches numbers, source and uncertainty visible. If files are blocked, put a compact diagram directly in chat. No hidden runtime or install is required.
 
 ## Boundaries
 
@@ -19,7 +29,7 @@ Explain observable actions, evidence and concise decision rationale. Do not manu
 ## Choose the smallest sufficient output
 
 - A simple question or status: answer directly in chat. No mandatory artifact, analogy or quiz.
-- A meaningful report with several interacting parts: offer or create one self-contained HTML when requested or appropriate to the established reporting preference. Keep the accompanying chat summary independently useful.
+- A meaningful report with several interacting parts: deliver one self-contained HTML when permitted, or draw inline. Keep the accompanying chat summary independently useful.
 - A comparison: show options, consequences, uncertainty and the decision needed; a table may be enough.
 - A causal mechanism: use a small labelled diagram or an interactive model when changing a parameter makes the relationship easier to understand.
 - A handoff or video: load its reference only when needed.
@@ -60,4 +70,4 @@ For progress updates, report only a meaningful change, its evidence and the next
 
 ## Release and license
 
-Version 0.2.0 is an initial experimental release in the Schatztruhe collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+Version 0.3.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.

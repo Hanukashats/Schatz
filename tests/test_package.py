@@ -34,7 +34,7 @@ class PackageChecks(unittest.TestCase):
         self.assertIn('name: native-operator-interaction', frontmatter)
         self.assertIn('description:', frontmatter)
         self.assertIn('license: MIT', frontmatter)
-        self.assertIn('version: "0.2.0"', frontmatter)
+        self.assertIn('version: "0.3.0"', frontmatter)
         self.assertNotIn('candidate', frontmatter)
         self.assertLess(len(text.splitlines()), 500)
 
@@ -51,7 +51,7 @@ class PackageChecks(unittest.TestCase):
         for path in SKILL.rglob('*'):
             self.assertFalse(path.is_symlink(), str(path))
             if path.is_file():
-                self.assertTrue(path.name == 'LICENSE' or path.suffix in
+                self.assertTrue(path in {SKILL / 'assets/queue.txt', SKILL / 'scripts/render.py'} or path.name == 'LICENSE' or path.suffix in
                                 {'.md', '.html', '.yaml', '.svg'}, str(path))
 
     def test_public_package_boundaries(self):
@@ -72,7 +72,7 @@ class PackageChecks(unittest.TestCase):
             self.assertNotIn(path.suffix.lower(), {'.pem', '.key', '.p12', '.pfx', '.log'})
             if path.is_file():
                 self.assertGreater(path.stat().st_size, 0, str(relative))
-                self.assertTrue(path.name in {'LICENSE', '.gitignore'} or
+                self.assertTrue(path == SKILL / 'assets/queue.txt' or path.name in {'LICENSE', '.gitignore'} or
                                 path.suffix in {'.md', '.html', '.py', '.yaml', '.svg'},
                                 str(relative))
 

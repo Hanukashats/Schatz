@@ -8,9 +8,9 @@
 
 [English](README.md) · [Установка](docs/INSTALL.md) · [Исследования](docs/RESEARCH.md) · [Происхождение](docs/PROVENANCE.md) · [Изменения](CHANGELOG.md) · [Лицензия MIT](LICENSE)
 
-> **0.2.0 · Начальный экспериментальный публичный релиз.** Доказанного превосходства над другими подходами нет. Сквозная совместимость с клиентами **неизвестна / не проверена**; польза для понимания, качества решений и скорости работы **не проверена на пользователях**. Статические проверки пакета этого не доказывают.
+> **0.3.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
 
-[Репозиторий](https://github.com/Hanukashats/Schatz) · [Скачать v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
+[Репозиторий](https://github.com/Hanukashats/Schatz) · [Архив v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 
 **Один файл. Три уровня подробности. Решение остаётся за вами.**
 
@@ -44,7 +44,7 @@
 
 ## Установите один навык
 
-1. Скачайте архив исходников или отдельного навыка со [страницы релиза v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0).
+1. [Скачайте ветку native-ml](https://github.com/Hanukashats/Schatz/archive/refs/heads/native-ml.zip). В старом выпуске нет генератора. Сохраните папку `scripts/`.
 2. Просмотрите файлы, включая активный HTML, до загрузки навыка.
 3. Скопируйте всю папку `skills/native-operator-interaction`, включая `LICENSE`, `references/` и `assets/`, в **один** каталог проекта из таблицы. Сохраните существующую установку: отмените копирование вместо слияния или перезаписи.
 4. Убедитесь, что клиент действительно загрузил навык, и выполните безопасный запрос с вымышленными данными.
