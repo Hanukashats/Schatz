@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 — Offline path experiments (local build)
+
+- Compare explicitly approved routes under individual or combined node failures. Priority, shared dependencies and a minimal restore set are visible; timings are optional.
+- Eight original vector illustrations, responsive layout, step playback, keyboard controls, zoom and a text fallback. See [the two example inputs](skills/native-operator-interaction/references/relay.md).
+
 ## 1.4.0 — Offline Atlas (local build)
 
 - Regional Natural Earth coastlines, lakes and rivers; render the existing `points` input without external tile requests.

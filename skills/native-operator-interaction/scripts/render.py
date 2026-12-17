@@ -425,7 +425,105 @@ def cycles(d):
     return re.sub(r'@@(\w+)@@', lambda m: values[m[1]], template)
 
 
+RELAY_ICONS = {'laptop', 'gateway', 'server', 'database', 'parcel', 'depot', 'van', 'store'}
+
+
+def relay_plan(d) -> dict:
+    """Compile a finite set of approved paths, never the closure of their edges."""
+    required = {'model', 'title', 'item', 'source', 'limit', 'stations', 'paths'}
+    if (set(d) - {'brand', 'times', 'unit'} != required or d['model'] != 'relay'
+            or type(d.get('brand', True)) is not bool):
+        raise ValueError('Проверьте поля модели relay')
+    for key in ('title', 'item', 'source', 'limit'):
+        text(d[key])
+    if len(d['item']) > 32:
+        raise ValueError('Короткое название передаваемого объекта: до 32 знаков')
+    stations, paths = d['stations'], d['paths']
+    if not isinstance(stations, list) or not 4 <= len(stations) <= 9:
+        raise ValueError('Нужно от 4 до 9 узлов')
+    names = set()
+    for row in stations:
+        if not isinstance(row, list) or len(row) != 3:
+            raise ValueError('Узел: [название, значок, пояснение]')
+        label, icon, note = row
+        text(label)
+        text(note)
+        key = label.strip().casefold()
+        if len(label) > 24 or key in names:
+            raise ValueError('Узлы: разные названия длиной до 24 знаков')
+        if not isinstance(icon, str) or icon not in RELAY_ICONS:
+            raise ValueError('Неизвестный значок')
+        names.add(key)
+    if not isinstance(paths, list) or not 2 <= len(paths) <= 4:
+        raise ValueError('Задайте 2–4 разрешённых пути в порядке приоритета')
+    n = len(stations)
+    layers, seen = [], set()
+    for i, row in enumerate(paths):
+        if not isinstance(row, list) or not 3 <= len(row) <= 5:
+            raise ValueError('В каждом пути 3–5 узлов')
+        if any(type(x) is not int or not 0 <= x < n for x in row):
+            raise ValueError('Номер узла вне схемы')
+        if not i:
+            layers = [[] for _ in row]
+        if len(row) != len(layers) or row[0] != paths[0][0] or row[-1] != paths[0][-1]:
+            raise ValueError('Нужны общие начало и конец, одинаковое число этапов')
+        if len(set(row)) != len(row) or tuple(row) in seen:
+            raise ValueError('Петли и повторы путей не допускаются')
+        seen.add(tuple(row))
+        for level, station in enumerate(row):
+            if station not in layers[level]:
+                layers[level].append(station)
+    if (max(map(len, layers)) > 3 or sum(map(len, layers)) != n or
+            set().union(*layers) != set(range(n))):
+        raise ValueError('Каждый узел на одном этапе, до трёх узлов на этапе; нет лишних узлов')
+    plan: dict = dict(stations=stations, paths=paths, layers=layers, item=d['item'])
+    if 'unit' in d or 'times' in d:
+        times = d.get('times')
+        if (d.get('unit') not in ('мс', 'с', 'мин', 'ч') or not isinstance(times, list)
+                or len(times) != len(paths) or
+                any(type(t) is not int or not 0 <= t <= 1000000 for t in times)):
+            raise ValueError('Дайте время для каждого пути целиком (0–1000000) и общую единицу')
+        plan.update(times=times, unit=d['unit'])
+    shared = [i for i in paths[0] if all(i in row for row in paths)]
+    masks = [sum(1 << x for x in row) for row in paths]
+    choices = [next((j for j, mask in enumerate(masks) if not mask & off), -1)
+               for off in range(1 << n)]
+    # The first exclusive stop really selects the second path. The smallest
+    # cut excludes common endpoints and shared stages to demonstrate two risks.
+    switch = next(i for i in paths[0] if i not in paths[1])
+    common = sum(1 << i for i in shared)
+    cuts = (m for m, j in enumerate(choices) if j == -1 and not m & common)
+    cut = min(cuts, key=lambda m: (bin(m).count('1'), m))
+    plan.update(choices=choices, shared=shared, switch=switch, cut=cut)
+    return plan
+
+
+def relay(d):
+    plan = relay_plan(d)
+    stations = plan['stations']
+    def names(indices):
+        return ' → '.join(text(stations[i][0]) for i in indices)
+    paths = []
+    for j, row in enumerate(plan['paths']):
+        duration = f" · {plan['times'][j]} {plan['unit']}" if 'times' in plan else ''
+        paths.append(f'<li>{names(row)}{duration}</li>')
+    cut = [i for i in range(len(stations)) if plan['cut'] & (1 << i)]
+    fallback = ('<p>Используется первый доступный путь по порядку:</p><ol>' +
+                ''.join(paths) + '</ol><p>Если отключить «' + text(stations[plan['switch']][0]) +
+                '», будет выбран второй путь.</p><p>Все пути недоступны, если одновременно '
+                'отключить: ' + ', '.join(text(stations[i][0]) for i in cut) +
+                '.</p><p>Достаточно отключить любой общий узел: ' +
+                ', '.join(text(stations[i][0]) for i in plan['shared']) + '.</p>')
+    fields = {k: text(d[k]) for k in ('title', 'source', 'limit')}
+    fields.update(payload=escape(json.dumps(plan, ensure_ascii=False, separators=(',', ':'))),
+                  fallback=fallback, footer=CREDIT if d.get('brand', True) else '')
+    template = (Path(__file__).resolve().parents[1]/'assets/relay.html').read_text(encoding='utf-8')
+    return re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
+
+
 def render(d):
+    if isinstance(d, dict) and (d.get('model') == 'relay' or 'stations' in d or 'paths' in d):
+        return relay(d)
     if isinstance(d, dict) and d.get('model') == 'cycles':
         return cycles(d)
     if isinstance(d, dict) and (d.get('model') == 'story' or 'chapters' in d):

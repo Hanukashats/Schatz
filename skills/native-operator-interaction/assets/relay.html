@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@title@@</title>
+<style>
+:root{--ink:#172e3b;--sub:#485e67;--fine:#ced6ce;--jade:#006457;--night:#0d2435;--mint:#76f6cd;--orange:#ffc37d;--warn:#92342c;--paper:#f6f5ee}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}main,footer{max-width:1280px;margin:auto;padding:clamp(16px,3vw,40px)}h1,h2,h3,p{margin:0}h1{font:normal clamp(37px,5.2vw,72px)/1.03 Georgia,serif;letter-spacing:-.043em;text-wrap:balance;margin:16px 0 12px}h2{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.035em;line-height:1.16}h3{font-size:17px}small,.fine{font-size:14px;color:var(--sub)}button,summary{font:inherit;cursor:pointer;color:inherit}button{border:1px solid transparent;min-height:44px;background:transparent;border-radius:12px;padding:8px 13px;font-weight:600;line-height:1.22;overflow-wrap:anywhere}button:disabled{opacity:.52;cursor:default}button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #ee8b3e;outline-offset:3px}[hidden]{display:none!important}.line,.scenes,.brand,.zoom,.legend,.actions,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.line,footer{justify-content:space-between}.mast{border-bottom:1px solid var(--fine);padding-bottom:11px}.eyebrow,.brand{font:bold 12px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em}.brand{color:var(--jade)}.brand svg{width:26px;height:26px}.eyebrow{color:var(--sub)}.subtitle{color:var(--sub);max-width:75ch}.scenes{margin:20px 0 14px;gap:7px}.scenes button{font-size:15px;border:1px solid #adbdb8;border-radius:25px;padding:10px 17px}.scenes button:hover,.light:hover{background:#e2ebe6}.scenes [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.scenes .reset{margin-left:auto;border:0;color:var(--jade);text-decoration:underline;text-underline-offset:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,27%,340px);align-items:stretch;gap:clamp(20px,2.5vw,36px)}section,aside,article,.line>*{min-width:0}.plate{position:relative;background:var(--night);color:white;overflow:hidden;border-radius:22px;box-shadow:0 12px 30px #233b4819;display:flex;flex-direction:column}.plateTop{padding:9px 16px 8px 20px;border-bottom:1px solid #bed8ff24;background:#0d2030;gap:6px}.zoom{gap:4px}.zoom button{font-size:19px;border-radius:9px;padding:4px;min-width:40px;color:#deeff9}.zoom button:not(:disabled):hover,.actions button:not(:disabled):hover{background:#295064}.zoom #fit{font-size:14px;width:62px;border:1px solid #52687a}.plateTop .eyebrow{color:#c0d8e6}#view{position:relative;min-width:0;overflow:auto;background:radial-gradient(ellipse at 40% 43%,#225165cc 0,transparent 71%),linear-gradient(145deg,#102c43,#102133);scrollbar-width:thin;scrollbar-color:#77a5b1 #092032}#world{position:relative;margin:0 auto;overflow:hidden}#scene{position:absolute;left:0;top:0;transform-origin:top left;isolation:isolate}#links,#floor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#floor{z-index:-1;opacity:.19}#links{overflow:visible}.link{fill:none;stroke-width:2.6;stroke-linecap:round;stroke:#9cb7ca;stroke-dasharray:6 6}.link.live{stroke:var(--mint);stroke-width:3.6;stroke-dasharray:none}.link.blocked{stroke:#fb958c;stroke-dasharray:2 8}.linkBase{fill:none;stroke:#102634;stroke-linecap:round;stroke-width:8}.device{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:3px 1px 5px;border:0;border-radius:13px;font-size:15px;font-weight:650;line-height:1.2;background:none;--front:#a6bad2;--side:#516884;--top:#deecfc;--lamp:#bfdaed;--floor:#385169;--dark:#203c56;--light:#effaff;--edge:#98c4de;--halo:transparent}
+.device.on{--front:#37b9af;--side:#156174;--top:#a3f6da;--lamp:#89ffbe;--floor:#0d756b;--edge:#70ffda;--halo:#5dfac925}.device.off{--front:#af726e;--side:#6c4853;--top:#e4b7a5;--lamp:#ff918b;--floor:#79474b;--edge:#ff9e8e;--halo:#fc806c22}.device[aria-pressed=true]{background:#e9ffff0b;box-shadow:inset 0 0 0 1.5px #ffd598}.device:focus-visible{outline-color:#ffc57f}.device:hover{background:#ffffff14}.device .art{width:var(--icon,94px);flex:none;display:block;max-width:100%;height:var(--icon,94px);overflow:visible;filter:drop-shadow(0 6px 8px #08182778)}.device strong,.device small{display:block;max-width:100%;color:#fff;text-align:center}.device strong{font-size:16px;padding:3px 4px 1px;font-weight:650;text-shadow:0 1px 4px #071a2c}.device small{font-size:13px;font-weight:550;line-height:1.38;color:#d1e4f4}.device.on small{color:#a7ffdf}.device.off small{color:#ffbcb1}.device.here .art{filter:drop-shadow(0 0 10px #ffbd52)}.device .cross{display:none}.device.off .cross{display:block}.compact .device strong{font-size:14px}.compact .device small{font-size:12px}#parcel{pointer-events:none}#pointer{position:absolute;inset:0;overflow:visible;pointer-events:none;width:100%;height:100%;z-index:3}
+.legend{font-size:13px;color:#ccdeeb;gap:10px 21px;line-height:1.4;padding:11px 20px;background:#102a3c}.legend i{display:inline-block;width:20px;border-top:3px solid var(--mint);margin-right:7px;vertical-align:middle}.legend .spare{border-top:2px dashed #b6cadd}.legend em{color:#ffa798;font-size:16px;font-weight:700;font-style:normal}.panel{margin-top:auto;padding:14px 18px 16px;background:#0d2030;border-top:1px solid #b5cfdc38}.actions{gap:8px}.actions button{border:1px solid #577487;font-size:15px;color:#fff}.actions #play{background:var(--orange);color:#142d37;border-color:transparent;min-width:123px}.actions #play:not(:disabled):hover{background:#ffdfaa}.actions #position{margin-left:auto;color:#c7dce8;font-size:13px}#trace{margin-top:10px;color:#d9eef7;font-size:14px;min-height:21px}
+.status{display:inline-flex;align-items:center;color:#006054;background:#d3eee2;border-radius:6px;padding:6px 10px;font-size:14px;font-weight:700}.status[data-mode=backup]{background:#ffe5bd;color:#744008}.status[data-mode=down]{background:#fbd9cc;color:#842621}.headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:9px 0}#metric{font:normal clamp(34px,3.8vw,52px)/1.1 Georgia,serif;letter-spacing:-.03em}#diff{font-size:14px;font-weight:650;color:var(--jade)}#explain{margin:6px 0 14px;line-height:1.45}.inspection{border-top:1px solid var(--fine);padding-top:15px;margin-top:18px}.inspection h2{margin:5px 0 8px}.inspection .line{align-items:flex-start}#role{color:#405763;font-size:15px}#toggle,#repair{width:100%;padding:11px 14px;margin-top:15px;background:#fff;border:1px solid #ad6350;color:#8a3523}#toggle[aria-pressed=true],#repair{background:var(--jade);color:white;border-color:var(--jade)}#toggle:hover,#repair:hover{box-shadow:0 0 0 2px #caa} #repair{margin:0}#nodeState{color:var(--jade);font-size:14px;font-weight:650}.offText{color:var(--warn)!important}#hint{font-size:14px;margin-top:9px;color:var(--sub)}
+.routes{margin:30px 0 14px}.routes summary{font-size:clamp(20px,2vw,27px);line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin-bottom:6px}.paths{margin-top:12px;list-style:none;padding:0;border-bottom:1px solid var(--fine)}.paths li{display:grid;grid-template-columns:125px minmax(0,1fr) minmax(50px,auto) minmax(130px,21%);gap:12px;align-items:center;padding:11px;border-top:1px solid var(--fine);font-size:15px}.paths li.active{background:#ddede3}.paths .used{color:#075b50}.paths .lost{color:var(--warn)}.note{font-size:14px;color:var(--sub);margin-top:14px}details{margin-top:14px}summary{font-weight:600;color:var(--jade);width:fit-content}footer{border-top:1px solid var(--fine);font-size:14px;padding-top:14px}a{color:inherit}.nojs p,.nojs li{margin:10px 0}.nojs li{line-height:1.6}.nojs{max-width:750px}
+@media (max-width:920px){.layout{grid-template-columns:minmax(0,1fr)}aside{display:grid;gap:22px;grid-template-columns:1fr 1fr}.inspection{border:0;border-left:1px solid var(--fine);padding:0 0 0 20px;margin-top:0}.scenes button{padding:8px 12px}.paths li{grid-template-columns:96px minmax(0,1fr) auto}.paths .flag{grid-column:2/-1}}@media(max-width:620px){main{padding:14px}.mast{padding-bottom:8px}.mast .eyebrow,.mast .brand{font-size:10px}.brand{gap:5px}.brand svg{width:22px;height:22px}h1{font-size:clamp(32px,8.9vw,44px);margin:14px 0 9px}.subtitle{font-size:15px}.scenes{margin:14px 0 12px;gap:6px}.scenes button{font-size:14px;padding:7px 10px}.scenes .reset{margin-left:0}.layout{gap:16px}aside{display:flex;flex-direction:column;gap:18px}.inspection{border:0;padding:14px 0 0;border-top:1px solid var(--fine)}.plate{border-radius:16px}.plateTop{padding:7px 11px}.plateTop .eyebrow{font-size:11px}.zoom{gap:2px}.zoom button{min-width:36px}.zoom #fit{width:52px;font-size:13px}.legend{gap:6px 12px;padding:9px 12px;font-size:12px}.legend i{width:15px;margin-right:4px}.panel{padding:12px}.actions{gap:6px}.actions button{padding:8px 10px;font-size:14px}.actions #position{margin-left:0;font-size:13px}#trace{margin-top:7px}.routes{margin-top:22px}.paths li{grid-template-columns:1fr auto;gap:4px 9px;padding:12px 7px}.paths .flag,.paths .chain{grid-column:1/-1}.paths .duration{grid-column:2;grid-row:1}.paths .flag{font-size:14px}.paths .chain{font-size:14px}}
+#mini{font-size:14px;font-weight:700;color:var(--mint)}#mini[data-route="-1"]{color:#ffb6a4}#reserve[aria-pressed=false]{border-color:#168472;color:#075e54;background:#e4f1e7}#reserve[aria-pressed=false]:hover{background:#d6e8df}.scenes button{max-width:100%}.layout>*{min-width:0}
+@media(max-width:620px){.plateTop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px}#mini{grid-column:1;grid-row:2}.zoom{grid-column:2;grid-row:1/3}.legend{gap:4px 11px;font-size:13px}.actions #position{flex-basis:100%}.routes:not([open]) summary{font-size:18px}.routes{border-top:1px solid var(--fine);padding-top:12px}.inspection{display:grid;grid-template-columns:1fr;gap:5px}.inspection h2,.inspection #toggle{margin:4px 0}.inspection #hint{margin-top:0}}@media(min-width:621px){#mini{display:none}}
+@media(prefers-reduced-motion:no-preference){.device .art{transition:filter .25s,transform .25s}.device:hover .art{transform:translateY(-2px)}}
+@media print{*{print-color-adjust:exact}main{padding:0}.scenes,.zoom,.actions,#toggle,#repair,#hint,footer{display:none!important}.plate{box-shadow:none}.plate,article,.paths li{break-inside:avoid}aside{display:block}.layout{display:block}.inspection{border:0;padding:0;margin:8px 0}.panel{padding:6px 14px}.routes{margin:12px 0}.paths li{display:block}.paths span,.paths b{margin-right:1em}.note{font-size:12px}h1{font-size:32px}.subtitle{display:none}#trace{margin:0}}
+</style></head>
+<body data-relay="@@payload@@">
+<main>
+<div class="line mast"><span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.3" d="M4 15 15 4 26 15 15 26Z M4 15H26"/><g fill="currentColor"><circle cx="4" cy="15" r="3"/><circle cx="15" cy="4" r="3"/><circle cx="26" cy="15" r="3"/></g></svg>Живая схема</span><span class="eyebrow">Модель · без сети</span></div>
+<h1>@@title@@</h1>
+<noscript><style>#lab{display:none}</style><div class="nojs">@@fallback@@</div></noscript>
+<div id="lab">
+<p class="subtitle" id="ask"></p>
+<div class="scenes" role="group" aria-label="Сценарии, каждый начинается с исправной схемы">
+<button id="normal">Всё включено</button><button id="reserve">Проверить резерв</button><button id="both">Отключить ветви</button><button id="shared">Отказ общего узла</button><button id="reset" class="reset">Сбросить</button>
+</div>
+<div class="layout">
+<section class="plate" aria-label="Схема переключения">
+<div class="line plateTop"><span class="eyebrow" id="activeName"></span><span id="mini"></span><div class="zoom"><button id="minus" aria-label="Уменьшить">−</button><button id="fit" aria-label="Показать всю схему">100%</button><button id="plus" aria-label="Увеличить выбранный узел">+</button></div></div>
+<div id="view" tabindex="0" aria-label="Схема. Выберите узел, чтобы посмотреть его роль."><div id="world"><div id="scene">
+<svg id="floor" aria-hidden="true"><defs><pattern id="mesh" width="64" height="36" patternUnits="userSpaceOnUse"><path d="M0 0L64 36M64 0L0 36" stroke="#90cddd" stroke-width=".65" fill="none" opacity=".55"/><circle cx="32" cy="18" r="1.5" fill="#bfe9fa"/></pattern></defs><rect width="100%" height="100%" fill="url(#mesh)"/></svg>
+<svg id="links" aria-hidden="true"></svg>
+<svg id="pointer" aria-hidden="true"><g id="parcel" visibility="hidden"><circle r="15" fill="#ffb45c" opacity=".35"/><path fill="#ffba63" stroke="#482511" stroke-width="1.8" d="M0 -10 10 -5V5L0 10-10 5V-5Z"/><path fill="#fff4c2" d="M0 -9 9 -5 0 0-9 -5Z"/><path fill="#cb6632" d="M9 -4V5L0 9V1Z"/></g></svg>
+</div></div></div>
+<div class="legend"><span><i></i>Активный путь</span><span><i class="spare"></i>Другие связи</span><span><em>×</em> Отключено</span></div>
+<div class="panel"><div class="actions"><button id="play">▶ Показать путь</button><button id="step">По шагам</button><span id="position"></span></div><p id="trace" aria-live="polite"></p></div>
+</section>
+<aside>
+<article aria-live="polite" aria-atomic="true"><span id="status" class="status"></span><div class="headline"><span id="metric"></span><span id="diff"></span></div><p id="explain"></p><button id="repair" hidden>Восстановить один путь</button></article>
+<article class="inspection"><div class="line"><span class="eyebrow">Выбранный узел</span><span id="nodeState"></span></div><h2 id="name"></h2><p id="role"></p><button id="toggle"></button><p id="hint">Нажмите на другой объект, чтобы узнать его роль.</p></article>
+</aside></div>
+<details class="routes" id="details" open><summary>Какие пути доступны?</summary><p class="fine">Проверяем сверху вниз. Берём первый путь, в котором работают все узлы.</p><ol id="paths" class="paths"></ol><p id="common"></p></details>
+</div>
+<div class="note"><p>Источник: @@source@@</p><p>Ограничение: @@limit@@</p><details><summary>Как читать схему</summary><p>Это опыт в браузере, а не проверка оборудования. Кнопки сценариев задают новое состояние целиком. Вы можете отключать и возвращать отдельные узлы. Движение показывает порядок шагов, а не длительность. При изменении схемы текущая передача сбрасывается: модель выбирает путь для следующей. Общее звено нельзя обойти, даже если доступна каждая из параллельных ветвей.</p></details></div>
+</main>
+@@footer@@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="pad"><ellipse cx="50" cy="74" rx="48" ry="25" fill="var(--halo)"/>
+ <path d="M4 71L50 49L96 71V78L50 99L4 78Z" fill="#071b2b" stroke="var(--edge)" stroke-width="1.3"/>
+ <path d="M4 71L50 49L96 71L50 92Z" fill="var(--floor)" stroke="var(--edge)" stroke-width="1.3"/>
+ <path d="M17 81L37 90M83 81L63 90" stroke="var(--edge)" stroke-width="2"/></g>
+<g id="rack"><path fill="var(--front)" d="M17 30L55 44V58L17 44Z"/>
+ <path fill="var(--side)" d="M55 44L83 31V45L55 58Z"/>
+ <path fill="var(--top)" d="M17 30L45 17L83 31L55 44Z"/>
+ <path d="M23 37L43 44" stroke="var(--dark)" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="49" cy="46.5" r="2.3" fill="var(--lamp)"/>
+ <path d="M62 47L77 40" stroke="#0d293a" stroke-width="2.5" stroke-dasharray="2 2"/></g>
+<g id="server"><use href="#rack" y="26"/><use href="#rack" y="9"/><use href="#rack" y="-8"/>
+ <path d="M37 20L47 16L62 21L52 26Z" fill="var(--front)"/><path d="M40 20L47 18L57 21L51 24Z" fill="var(--side)"/></g>
+<g id="database"><path fill="var(--side)" d="M20 24H80V65C80 85 20 85 20 65Z"/>
+ <path fill="var(--front)" d="M20 24H61V78C43 82 20 77 20 65Z"/>
+ <path d="M29 30V71M35 32V74" stroke="var(--top)" stroke-width="3" opacity=".55"/>
+ <path d="M20 39C20 58 80 58 80 39M20 54C20 73 80 73 80 54" stroke="var(--dark)" stroke-width="3.5" fill="none"/>
+ <ellipse cx="50" cy="24" rx="30" ry="14" fill="var(--top)"/><ellipse cx="50" cy="24" rx="21" ry="9" fill="var(--front)"/>
+ <g fill="var(--lamp)"><circle cx="68" cy="42" r="2.4"/><circle cx="68" cy="57" r="2.4"/><circle cx="68" cy="72" r="2.4"/></g></g>
+<g id="laptop"><path d="M8 65L54 84L91 66V61L47 48L8 60Z" fill="var(--side)"/><path d="M8 60L53 79L91 61L46 43Z" fill="var(--top)"/>
+ <path d="M13 21Q14 15 19 18L62 35V77L12 58Z" fill="var(--side)"/>
+ <path d="M17 16L24 13L69 31V73L62 77V35Z" fill="var(--front)"/>
+ <path d="M17 23L57 39V69L17 54Z" fill="#0c3047"/>
+ <g stroke-width="2.8" stroke-linecap="round"><path d="M23 32L39 38M23 40L49 50" stroke="var(--top)"/><path d="M23 47L34 51" stroke="#ffbe77"/></g>
+ <path d="M72 67L85 61M72 61L79 58" stroke="var(--dark)" stroke-width="2"/></g>
+<g id="gateway">
+ <path d="M8 54L50 35L92 54V65L50 85L8 65Z" fill="var(--side)"/>
+ <path d="M8 54L50 74V85L8 65Z" fill="var(--front)"/>
+ <path d="M8 54L50 34L92 54L50 74Z" fill="var(--top)"/>
+ <path d="M18 62L41 73M60 75L83 64" stroke="var(--dark)" stroke-width="4" stroke-dasharray="4 3"/>
+ <path d="M50 54V16M50 54L23 34M50 54L77 34" stroke="#102e44" stroke-width="7" fill="none"/>
+ <path d="M50 54V16M50 54L23 34M50 54L77 34" stroke="#fff0c1" stroke-width="3" fill="none"/>
+ <g fill="var(--lamp)" stroke="#102e44" stroke-width="3"><circle cx="23" cy="34" r="7"/><circle cx="77" cy="34" r="7"/><circle cx="50" cy="16" r="8" fill="#ffb866"/><circle cx="50" cy="54" r="8"/></g></g>
+<g id="box-art"><path fill="var(--front)" d="M15 30L50 47V84L15 67Z"/><path fill="var(--side)" d="M50 47L85 30V67L50 84Z"/>
+ <path fill="var(--top)" d="M15 30L50 13L85 30L50 47Z"/>
+ <path fill="#ffb35f" d="M29 23L39 18L74 35V58L64 63V40Z"/><path fill="#f0d7a8" d="M27 36L60 18L68 22L35 40V55L27 51Z"/>
+ <path d="M21 53L40 62V72L21 63Z" fill="white"/><path d="M24 58L36 64" stroke="#123" stroke-width="3" stroke-dasharray="2 2"/></g>
+<g id="depot"><path fill="var(--side)" d="M10 40L49 20L89 40V67L49 85L10 67Z"/>
+ <path fill="var(--front)" d="M10 40L31 28L53 55V83L10 67Z"/>
+ <path d="M5 41L30 20L68 6L94 36L54 56L30 27Z" fill="var(--top)"/>
+ <path d="M30 20L54 52L94 36L68 6Z" fill="var(--front)"/>
+ <path d="M37 18L61 49M47 14L71 44M57 10L81 40" stroke="var(--side)" stroke-width="2"/>
+ <path d="M18 45L44 55V80L18 69Z" fill="var(--dark)"/><path d="M18 51L44 61M18 58L44 68M63 59L81 51" stroke="var(--top)" stroke-width="3"/>
+ <path d="M29 62L42 67V78L29 73Z" fill="#ffbc6a"/></g>
+<g id="van"><path d="M7 28L36 15L70 30V48L85 54L93 65V73L64 86L7 63Z" fill="var(--front)"/>
+ <path d="M7 28L36 15L70 30L42 44Z" fill="var(--top)"/><path d="M42 44L70 30V64L42 76Z" fill="var(--side)"/>
+ <path d="M47 48L72 37L84 42L92 62V73L65 86L47 78Z" fill="#f8ab56"/>
+ <path d="M47 48L72 37L84 42L60 54Z" fill="#ffe0a2"/><path d="M61 55L83 44L90 59L68 69Z" fill="#153d51"/>
+ <path d="M51 53L58 56L64 68L51 63Z" fill="#245769"/><path d="M72 75L88 67M15 42L36 51" stroke="var(--light)" stroke-width="4"/>
+ <g fill="#102436" stroke="#50697a" stroke-width="2"><ellipse cx="19" cy="66" rx="6" ry="8"/><ellipse cx="53" cy="80" rx="6" ry="8"/><ellipse cx="82" cy="77" rx="4" ry="6"/></g></g>
+<g id="store"><path d="M15 29L85 33V65L48 83L15 65Z" fill="var(--side)"/><path d="M15 29L48 43V83L15 65Z" fill="var(--front)"/>
+ <path fill="var(--top)" d="M15 29L52 12L85 27V33L48 49L15 35Z"/>
+ <path d="M55 55L68 48V73L55 80Z M72 46L81 42V55L72 59Z M20 44L40 53V67L20 58Z" fill="#f9dec0"/>
+ <path d="M48 40L85 23L95 39L57 57Z" fill="#f1924e"/>
+ <path d="M55 37L65 53M67 32L77 48M79 26L89 42" stroke="#ffefd2" stroke-width="6"/></g>
+</defs></svg>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const text = (id, value) => { $(id).textContent = value; };
+  const plan = JSON.parse(document.body.dataset.relay);
+  const {stations,paths,layers,shared,choices,times,unit,item} = plan;
+  const labels = ids => ids.map(i=>stations[i][0]).join(' → ');
+  const list = ids => ids.map(i=>'«'+stations[i][0]+'»').join(', ');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const scene=$('scene'), view=$('view'), links=$('links');
+  const svg=(parent,name,attrs)=>{
+    const e=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+    parent.append(e);return e;
+  };
+  function tag(parent,kind,value,cls='') {
+    const el=document.createElement(kind);el.textContent=value;el.className=cls;
+    parent.append(el);return el;
+  }
+  const title=j=>j===0?'Основной':`Резерв ${j}`;
+  const common=shared.find(i=>i!==paths[0][0]&&i!==paths[0][paths[0].length-1])??paths[0][paths[0].length-1];
+  const presets={normal:0, reserve:1<<plan.switch, both:plan.cut, shared:1<<common};
+  let off=0, selected=plan.switch, route=0, active=paths[0], repair=0;
+  let zoom=1, w=0, h=0, upright=false, dots=[], segment=0, progress=0;
+  let running=false, previous=null, frame=0, started=false;
+  const isOff=i=>Boolean(off & (1<<i));
+  const devices=stations.map(([name,icon],i)=>{
+    const el=tag(scene,'button','','device');el.dataset.node=i;
+    const art=svg(el,'svg',{viewBox:'0 0 100 100',class:'art','aria-hidden':true});
+    svg(art,'use',{href:'#pad'});svg(art,'use',{href:'#'+(icon==='parcel'?'box-art':icon)});
+    const cross=svg(art,'g',{class:'cross',transform:'translate(81 19)'});
+    svg(cross,'circle',{r:14,fill:'#a33335',stroke:'#ffe4d5','stroke-width':2});
+    svg(cross,'path',{d:'M-5 -5L5 5M-5 5L5 -5',stroke:'white','stroke-width':3,'stroke-linecap':'round'});
+    tag(el,'strong',name);const state=tag(el,'small','');
+    el.onclick=()=>{
+      inspect(i,true);
+      if(narrow.matches && $('toggle').getBoundingClientRect().bottom>innerHeight)
+        $('toggle').scrollIntoView({block:'nearest'});
+    };
+    return {el,art,state};
+  });
+  const rows=paths.map((path,j)=>{
+    const row=tag($('paths'),'li','');tag(row,'b',title(j));tag(row,'span',labels(path),'chain');
+    tag(row,'span',times?`${times[j]} ${unit}`:'','duration');
+    return {row,flag:tag(row,'b','','flag')};
+  });
+  const wires=new Map(),key=(a,b)=>a+':'+b;
+  for(const path of paths)for(let j=1;j<path.length;j++){
+    const a=path[j-1],b=path[j],id=key(a,b);
+    if(wires.has(id))continue;
+    const group=svg(links,'g',{'data-edge':id});
+    const base=svg(group,'path',{class:'linkBase'}),line=svg(group,'path',{class:'link'});
+    const head=svg(group,'path',{d:'M-5 -5L3 0-5 5',fill:'none','stroke-width':2.8,'stroke-linejoin':'round','stroke-linecap':'round'});
+    wires.set(id,{a,b,base,line,head,group});
+  }
+  text('ask',`Сначала отключите узел «${stations[plan.switch][0]}». Затем проверьте, поможет ли резерв при отказе общего узла.`);
+  text('common','Все пути проходят через '+list(shared)+'. Отказ любого из этих узлов остановит передачу.');
+  text('reserve','Отключить «'+stations[plan.switch][0]+'»');
+  const narrow=matchMedia('(max-width:620px)');
+  $('details').open=!narrow.matches;
+  narrow.addEventListener('change',()=>{$('details').open=!narrow.matches});
+  function inspect(i,center=false) {
+    selected=i;
+    devices.forEach((v,j)=>v.el.setAttribute('aria-pressed',j===i));
+    const [name,,note]=stations[i];
+    text('name',name);text('role',isOff(i)?'Сейчас узел отключён. Его роль в обычном режиме: '+note:note);
+    text('nodeState',isOff(i)?'Отключён':active.includes(i)?'Участвует':'Включён');
+    $('nodeState').classList.toggle('offText',isOff(i));
+    text('toggle',(isOff(i)?'Включить':'Отключить')+` «${name}»`);
+    $('toggle').setAttribute('aria-pressed',isOff(i));
+    text('hint',shared.includes(i)?'Общий узел. Его нельзя обойти ни одним из заданных путей.':
+      'Пути через этот узел: '+paths.map((path,j)=>path.includes(i)?title(j):'').filter(Boolean).join(', ')+'.');
+    if(center&&zoom>1)focusNode(i);
+  }
+  function explain() {
+    const state=route<0?'down':route===0?'normal':'backup';
+    $('status').dataset.mode=state;
+    text('status',route<0?'Передача остановлена':route===0?'Основной путь':`Работает резерв ${route}`);
+    text('activeName',route<0?'Передача остановлена':route===0?'Основной путь':`Резервный путь ${route}`);
+    const failed=stations.map((_,i)=>i).filter(isOff);
+    const why=failed.length?'Отключено: '+list(failed)+'. ':'';
+    const available=paths.filter(path=>!path.some(isOff)).length;
+    text('metric',route<0?'Нет пути':times?`${times[route]} ${unit}`:`${available} из ${paths.length}`);
+    let diff='';
+    if(route>=0&&times){
+      const delta=times[route]-times[0];
+      diff=route===0?'время в модели':(delta===0?'как на основном':`${delta>0?'+':'−'}${Math.abs(delta)} ${unit} к основному`);
+    }else if(route>=0)diff='путей доступно';
+    text('diff',diff);text('mini',$('metric').textContent);$('mini').dataset.route=route;
+    let note;
+    if(route<0) {
+      const lost=shared.filter(isOff);
+      note=lost.length?`Через «${stations[lost[0]][0]}» проходят все пути. Обойти этот узел нельзя.`:
+        'На каждом разрешённом пути есть хотя бы один отключённый узел. Других путей в модели нет.';
+      const fixes=paths.map(path=>path.filter(isOff));
+      const best=fixes.reduce((a,b)=>a.length<=b.length?a:b);
+      repair=best.reduce((mask,i)=>mask|(1<<i),0);
+      text('repair','Вернуть путь: включить '+list(best));
+    }else if(!off)note=`Включены все узлы. Для передачи выбран первый из ${paths.length} разрешённых путей.`;
+    else if(route===0)note=available===1?'Основной путь не затронут, но доступного резерва не осталось.':'Основной путь не затронут. Есть и запасной вариант.';
+    else note=available===1?'Остался только один путь. Следующий отказ на нём остановит передачу.':'Используем следующий путь по приоритету. Ещё есть доступный резерв.';
+    text('explain',why+note);$('repair').hidden=route>=0;
+    rows.forEach(({row,flag},j)=>{
+      const blocks=paths[j].filter(isOff);
+      row.classList.toggle('active',j===route);
+      flag.className='flag '+(blocks.length?'lost':j===route?'used':'');
+      flag.textContent=blocks.length?'Нет: '+list(blocks):j===route?'Выбран':'Доступен';
+    });
+  }
+  function choose(mask,i) {
+    halt();segment=0;progress=0;started=false;
+    off=mask;route=choices[mask];active=route<0?[]:paths[route];
+    for(const [id,value] of Object.entries(presets))$(id).setAttribute('aria-pressed',value===off);
+    devices.forEach(({el,state},j)=>{
+      const failed=isOff(j), used=active.includes(j);
+      el.classList.toggle('on',used);el.classList.toggle('off',failed);
+      state.textContent=failed?'Отключён':used?'Активен':'Включён';
+      el.setAttribute('aria-label',`${stations[j][0]}: ${state.textContent}`);
+    });
+    for(const wire of wires.values()) {
+      const {a,b,group,line,head}=wire;
+      const j=active.indexOf(a),isLive=j>=0 && active[j+1]===b;
+      const lost=isOff(a)||isOff(b);
+      line.setAttribute('class','link'+(isLive?' live':lost?' blocked':''));
+      head.setAttribute('stroke',isLive?'#93ffda':lost?'#ff8b82':'#bed1df');
+      if(isLive)links.append(group);
+    }
+    explain();inspect(i);layout();transport();
+  }
+  function focusNode(i){
+    const p=dots[i];if(!p)return;
+    view.scrollLeft=p.x*zoom-view.clientWidth/2;view.scrollTop=p.y*zoom-view.clientHeight/2;
+  }
+  function resizeWorld(){
+    $('world').style.width=`${w*zoom}px`;$('world').style.height=`${h*zoom}px`;
+    scene.style.transform=`scale(${zoom})`;
+    view.style.height=h+'px';
+    text('fit',`${Math.round(zoom*100)}%`);
+    $('minus').disabled=zoom===1;$('plus').disabled=zoom===2;
+    if(zoom===1){view.scrollLeft=0;view.scrollTop=0}else focusNode(selected);
+  }
+  function layout() {
+    w=view.clientWidth;if(!w)return;
+    upright=w<layers.length*134;
+    const maxRows=Math.max(...layers.map(l=>l.length));
+    const icon=upright?(maxRows===3?55:64):Math.min(112,Math.floor(w/layers.length*.55),maxRows===3?78:106);
+    const step=(w-14)/layers.length;
+    scene.classList.toggle('compact',upright||step<160);
+    scene.style.width=w+'px';scene.style.setProperty('--icon',icon+'px');
+    const rowHeight=layers.map(layer=>{
+      const cell=upright?Math.min(160,(w-10)/layer.length-5):Math.min(158,step-22);
+      return Math.max(...layer.map(i=>{
+        devices[i].el.style.width=cell+'px';return devices[i].el.offsetHeight;
+      }));
+    });
+    const pitch=Math.max(...rowHeight)+14;
+    const gap=42;
+    h=upright?rowHeight.reduce((s,n)=>s+n,0)+gap*(layers.length-1)+22:Math.max(342,maxRows*pitch+22);
+    scene.style.height=h+'px';
+    let top=11;
+    layers.forEach((layer,column)=>{
+      layer.forEach((i,j)=>{
+        const {el}=devices[i];
+        const x=upright?w*(j+.5)/layer.length:7+(column+.5)*step;
+        const center=upright?top+rowHeight[column]/2:h/2+(j-(layer.length-1)/2)*pitch;
+        // SVG nodes have no offsetTop. Measure the layout box of the HTML caption
+        // immediately below the image, in unscaled scene coordinates.
+        const y=center-el.offsetHeight/2+el.querySelector('strong').offsetTop-icon/2;
+        dots[i]={x,y,top:center-el.offsetHeight/2,bottom:center+el.offsetHeight/2};
+        el.style.left=x+'px';el.style.top=center+'px';
+      });
+      top+=rowHeight[column]+gap;
+    });
+    // Fan out each shared endpoint, even for an inactive connection.
+    const slots=(from,to,reverse)=>{
+      const neighbors=[...wires.values()].filter(edge=>(reverse?edge.b:edge.a)===from)
+        .map(edge=>reverse?edge.a:edge.b).sort((a,b)=>upright?dots[a].x-dots[b].x:dots[a].y-dots[b].y);
+      return (neighbors.indexOf(to)-(neighbors.length-1)/2)*Math.min(23,icon*.26);
+    };
+    for(const {a,b,base,line,head} of wires.values()){
+      const u=dots[a],v=dots[b],out=slots(a,b,false),into=slots(b,a,true);let d;
+      if(upright){
+        const y1=u.bottom+2,y2=v.top-2,m=(y1+y2)/2;
+        d=`M${u.x+out} ${y1}C${u.x+out} ${m} ${v.x+into} ${m} ${v.x+into} ${y2}`;
+      }else{
+        const x1=u.x+icon*.45,x2=v.x-icon*.45,m=(x1+x2)/2;
+        d=`M${x1} ${u.y+out}C${m} ${u.y+out} ${m} ${v.y+into} ${x2} ${v.y+into}`;
+      }
+      base.setAttribute('d',d);line.setAttribute('d',d);
+      const point=line.getPointAtLength(line.getTotalLength()*.74),before=line.getPointAtLength(line.getTotalLength()*.74-1);
+      head.setAttribute('transform',`translate(${point.x} ${point.y}) rotate(${Math.atan2(point.y-before.y,point.x-before.x)*180/Math.PI})`);
+    }
+    resizeWorld();marker();
+  }
+  function marker(){
+    const dot=$('parcel');
+    if(!started||progress===0||!active.length||motion.matches){dot.setAttribute('visibility','hidden');return}
+    const wire=wires.get(key(active[segment],active[segment+1]));
+    if(!wire)return;
+    const {x,y}=wire.line.getPointAtLength(progress*wire.line.getTotalLength());
+    dot.setAttribute('transform',`translate(${x} ${y})`);dot.setAttribute('visibility','visible');
+  }
+  function transport(){
+    const done=segment===active.length-1;
+    for(const id of ['step','play'])$(id).disabled=route<0;
+    text('play',running?'Ⅱ Пауза':done?'↻ Ещё раз':started?'▶ Продолжить':'▶ Показать путь');
+    $('play').setAttribute('aria-pressed',running);
+    text('step',done?'К началу':'По шагам');
+    text('position',route<0?'Путь закрыт':`Этап ${segment+1} из ${active.length}`);
+    const here=stations[active[segment]]?.[0];
+    text('trace',route<0?`${item}: передача невозможна.`:done?`${item} · путь пройден до «${here}».`:
+      (started?`${item} · ${here} → ${stations[active[segment+1]][0]}`:labels(active)));
+    devices.forEach(({el},j)=>el.classList.toggle('here',started && j===active[segment]));
+    marker();
+  }
+  function halt(){cancelAnimationFrame(frame);running=false;previous=null}
+  function pause(){halt();transport()}
+  function tick(now){
+    if(!running)return;
+    const dt=previous===null?0:Math.min(100,now-previous);previous=now;
+    progress+=dt/1400;
+    if(progress>=1){
+      progress=0;segment++;
+      if(zoom>1)focusNode(active[segment]);
+      if(segment===active.length-1)halt();
+      transport();
+    }else marker();
+    if(running)frame=requestAnimationFrame(tick);
+  }
+  $('play').onclick=()=>{
+    if(route<0)return;
+    if(running){pause();return}
+    if(segment===active.length-1){progress=0;segment=0}
+    started=true;running=true;previous=null;transport();
+    if(zoom>1)focusNode(active[segment]);
+    frame=requestAnimationFrame(tick);
+  };
+  $('step').onclick=()=>{
+    if(route<0)return;
+    halt();progress=0;segment=(segment+1)%active.length;started=segment>0;
+    transport();if(zoom>1)focusNode(active[segment]);
+  };
+  $('toggle').onclick=()=>{choose(off^(1<<selected),selected);if(narrow.matches) $('view').scrollIntoView({block:'center'})};
+  $('repair').onclick=()=>{
+    if(route<0){const node=stations.findIndex((_,i)=>repair & (1<<i));choose(off&~repair,node);$('toggle').focus({preventScroll:true})}
+  };
+  for (const [id,mask] of Object.entries(presets))$(id).onclick=()=>choose(mask,mask?stations.findIndex((_,j)=>mask & (1<<j)):plan.switch);
+  $('reset').onclick=()=>{zoom=1;choose(0,plan.switch)};
+  $('plus').onclick=()=>{zoom=Math.min(2,zoom+.5);resizeWorld()};
+  $('minus').onclick=()=>{zoom=Math.max(1,zoom-.5);resizeWorld()};
+  $('fit').onclick=()=>{zoom=1;resizeWorld()};
+  motion.addEventListener('change',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  let printState;
+  window.addEventListener('beforeprint',()=>{
+    printState={zoom,open:$('details').open};pause();zoom=1;$('details').open=true;layout();
+  });
+  window.addEventListener('afterprint',()=>{
+    if(printState){zoom=printState.zoom;$('details').open=printState.open;printState=null;layout()}
+  });
+  choose(0,plan.switch);
+  new ResizeObserver(()=>{if(view.clientWidth!==w)layout()}).observe(view);
+})();
+</script></body></html>
