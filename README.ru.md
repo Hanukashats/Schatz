@@ -1,6 +1,14 @@
 # Schatz
 
-[Студия моделей · 1.0.0](skills/native-operator-interaction/references/studio.md)
+**Schatz Studio 1.1 · Покажите, почему меняется результат.**
+
+[Скачать интерактивную галерею](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.1.0/schatz-gallery-110.html) · [Навык для агента](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.1.0/schatz-native-110.zip)
+
+Откройте скачанный файл в браузере. Попробуйте выбрать город, повернуть коробку или изменить цену кофе. Интернет для опытов не нужен.
+
+![Schatz Studio](docs/preview.jpg)
+
+[Студия моделей · 1.1.0](skills/native-operator-interaction/references/studio.md)
 
 **Инструменты для ИИ-агентов, которые можно запустить у себя.**
 
@@ -12,7 +20,7 @@
 
 [Интерактивный опыт: два сада](skills/native-operator-interaction/assets/garden.html)
 
-> **1.0.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
+> **1.1.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
 
 [Репозиторий](https://github.com/Hanukashats/Schatz) · [Архив v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 
@@ -48,7 +56,7 @@
 
 ## Установите один навык
 
-1. Используйте комплект Студии 1.0.0, а не старый архив ветки. Сохраните папки `assets/`, `scripts/`, `references/`.
+1. Используйте комплект Студии 1.1.0, а не старый архив ветки. Сохраните папки `assets/`, `scripts/`, `references/`.
 2. Просмотрите файлы, включая активный HTML, до загрузки навыка.
 3. Скопируйте всю папку `skills/native-operator-interaction`, включая `LICENSE`, `references/` и `assets/`, в **один** каталог проекта из таблицы. Сохраните существующую установку: отмените копирование вместо слияния или перезаписи.
 4. Убедитесь, что клиент действительно загрузил навык, и выполните безопасный запрос с вымышленными данными.

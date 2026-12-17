@@ -34,7 +34,7 @@ class PackageChecks(unittest.TestCase):
         self.assertIn('name: native-operator-interaction', frontmatter)
         self.assertIn('description:', frontmatter)
         self.assertIn('license: MIT', frontmatter)
-        self.assertIn('version: "1.0.0"', frontmatter)
+        self.assertIn('version: "1.1.0"', frontmatter)
         self.assertNotIn('candidate', frontmatter)
         self.assertLess(len(text.splitlines()), 500)
 
@@ -72,7 +72,7 @@ class PackageChecks(unittest.TestCase):
             self.assertNotIn(path.suffix.lower(), {'.pem', '.key', '.p12', '.pfx', '.log'})
             if path.is_file():
                 self.assertGreater(path.stat().st_size, 0, str(relative))
-                self.assertTrue(path in {SKILL / 'assets/garden.txt', SKILL / 'assets/queue.txt'} or path.name in {'LICENSE', '.gitignore'} or
+                self.assertTrue(path in {SKILL / 'assets/garden.txt', SKILL / 'assets/queue.txt'} or path == ROOT / 'docs/preview.jpg' or path.name in {'LICENSE', '.gitignore'} or
                                 path.suffix in {'.md', '.html', '.py', '.yaml', '.svg'},
                                 str(relative))
 

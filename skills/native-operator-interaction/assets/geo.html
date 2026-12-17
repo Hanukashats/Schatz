@@ -19,6 +19,7 @@ article,aside{padding:clamp(16px,2.4vw,28px)}aside{border-left:1px solid #dce8e9
 .notes{margin-top:20px}.notes p+p{margin-top:6px}.pin{cursor:pointer;outline:none}.pin text{fill:#103748;font:bold 14px system-ui;pointer-events:none}.pin circle{fill:#d7fffa;stroke:#103748;stroke-width:2}.pin[aria-pressed=true] circle{fill:#ffda82;stroke:#fff;stroke-width:3}.pin:hover circle,.pin:focus-visible circle{stroke:#ffae48;stroke-width:5}
 @media(max-width:780px){.layout{display:block}aside{border:0;border-top:1px solid #dce8e9}#stops{max-height:none}.summary{padding:12px 14px 0}}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px auto;padding:16px 5%;max-width:980px;gap:12px;border-top:1px solid #87978f;font-size:15px}footer a{color:inherit;font-weight:600}body{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #db7025;outline-offset:2px}@media print{*{print-color-adjust:exact}footer{display:none}}
+.chart{background:radial-gradient(ellipse at 30% 20%,#265b69,transparent 70%),#102839}.summary{flex-wrap:wrap}.place{font:600 13px system-ui;paint-order:stroke;stroke:#102839;stroke-width:5;fill:white;pointer-events:none}.pin[aria-pressed=true] circle{fill:#ffd276}#progress{padding:12px;background:#eff7ef;border-radius:12px}@media(prefers-reduced-motion:no-preference){#passed{transition:stroke-dashoffset .65s ease-out}.pin circle{transition:r .25s}}
 </style>
 <body data-payload="@@payload@@">
 <main>
@@ -33,7 +34,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
 <g transform="translate(24 32)" fill="#d7fffa"><text text-anchor="middle" font-size="12">С</text><path d="M0 4L-7 26 0 21 7 26Z"/></g>
 <polyline id="route" fill="none" stroke="#81e4d7" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
 <polyline id="passed" fill="none" stroke="#ffda82" stroke-width="4" stroke-linejoin="round"/>
-<g id="leaders"></g><g id="pins"></g>
+<g id="leaders"></g><g id="pins"></g><g id="names"></g>
 </svg></div>
 <article>
 <div class="controls"><span id="index"></span><button id="prev" aria-label="Предыдущая точка">←</button><button id="next" aria-label="Следующая точка">→</button></div>
@@ -99,6 +100,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
   const path = list => list.map(p => p.xy.join(',')).join(' ');
   function select(i) {
     current = i;
+    const line=el('passed');line.style.transition='none';
     const p = points[i];
     points.forEach((point,j) => {
       point.pin.setAttribute('aria-pressed',j===i);
@@ -106,9 +108,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
       point.row.setAttribute('aria-current',j===i);
     });
     el('passed').setAttribute('points',path(points.slice(0,i+1)));
+    const length=line.getTotalLength();line.style.strokeDasharray=length+' '+length;line.style.strokeDashoffset=length;line.getBoundingClientRect();line.style.transition='';line.style.strokeDashoffset=0;
     el('prev').disabled = i===0;
     el('next').disabled = i===points.length-1;
-    text('index',`Точка ${i+1} из ${points.length}`);
+    annotate();text('index',`Точка ${i+1} из ${points.length}`);
     text('name',p.name);
     text('coords',`${Math.abs(p.lat).toFixed(5)}° ${p.lat<0?'ю':'с'}. ш.   ${Math.abs(p.lon).toFixed(5)}° ${p.lon<0?'з':'в'}. д.`);
     text('description',p.description);
@@ -118,6 +121,19 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
   }
   el('prev').onclick = () => select(current-1);
   el('next').onclick = () => select(current+1);
+  function annotate(){
+    const group=el('names'),w=el('map').clientWidth,h=el('map').clientHeight;
+    group.replaceChildren();const boxes=points.map(p=>[p.u-23,p.v-23,p.u+23,p.v+23]);
+    for(const p of [points[current],...points.filter((_,i)=>i!==current)]){
+      const label=svg(group,'text',{class:'place'});label.textContent=p.name;
+      const len=label.getComputedTextLength(); let ok=false;
+      for(const [dx,dy] of [[0,-37],[0,38],[len/2+27,0],[-len/2-27,0],[0,-62],[0,64]]){
+        const x=Math.max(10,Math.min(w-len-10,p.u+dx-len/2)),y=p.v+dy;
+        if(x+len>w-6||y<13||y>h-12||boxes.some(([a,b,c,d])=>x<c+4&&x+len>a-4&&y-11<d&&y+11>b))continue;
+        label.setAttribute('x',x);label.setAttribute('y',y+4);boxes.push([x,y-11,x+len,y+11]);ok=true;break;
+      }if(!ok)label.remove();
+    }
+  }
   function draw() {
     const w = el('map').clientWidth, h = el('map').clientHeight;
     const xs = points.map(p=>p.x), ys = points.map(p=>p.lat);
@@ -138,10 +154,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
         svg(el('leaders'),'line',{x1:x,y1:y,x2:u,y2:v,stroke:'#d7fffa'});
         svg(el('leaders'),'circle',{cx:x,cy:y,r:4,fill:'#fff'});
       }
-      used.push([u,v]);
+      p.u=u;p.v=v;used.push([u,v]);
       p.pin.setAttribute('transform',`translate(${u} ${v})`);
     }
-    el('route').setAttribute('points',path(points));
+    el('passed').style.strokeDasharray='none';annotate();el('route').setAttribute('points',path(points));
     el('passed').setAttribute('points',path(points.slice(0,current+1)));
   }
   draw(); select(0);

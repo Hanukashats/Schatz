@@ -1,6 +1,14 @@
 # Schatz
 
-[Студия моделей · 1.0.0](skills/native-operator-interaction/references/studio.md)
+**Schatz Studio 1.1 · Show what changes and why.**
+
+[Download eight offline experiments](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.1.0/schatz-gallery-110.html) · [Download the skill](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.1.0/schatz-native-110.zip) · [Русский](README.ru.md)
+
+Open the downloaded HTML in a browser. Select a city, rotate a box or change the price of coffee. The interactive examples are in Russian.
+
+![Schatz Studio](docs/preview.jpg)
+
+[Студия моделей · 1.1.0](skills/native-operator-interaction/references/studio.md)
 
 **Practical tools for AI agents. Run locally, inspect the source, keep the results.**
 
@@ -12,7 +20,7 @@
 
 [Interactive experiment: two gardens](skills/native-operator-interaction/assets/garden.html)
 
-> **1.0.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
+> **1.1.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
 
 [Repository](https://github.com/Hanukashats/Schatz) · [Historical v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 
@@ -48,7 +56,7 @@ The file uses HTML, CSS, SVG, and a small inline script. It has no library depen
 
 ## Install one skill
 
-1. Use the supplied Studio 1.0.0 package, including scripts, references and assets. Check its version before copying.
+1. Use the supplied Studio 1.1.0 package, including scripts, references and assets. Check its version before copying.
 2. Inspect the files, including active HTML, before loading them.
 3. Copy the entire `skills/native-operator-interaction` folder—including `LICENSE`, `references/`, and `assets/`—into **one** project discovery directory below. Preserve an existing installation; cancel rather than merge or overwrite it.
 4. Confirm actual skill loading in your client, then try a harmless synthetic request.

@@ -26,6 +26,7 @@ details{border-top:1px solid #dbe5ed;padding:0 18px 10px}summary{padding:12px 0 
 @media(max-width:700px){.layout{display:block}aside{border-left:none;border-top:1px solid #dbe5ed}.node{font-size:.92rem;padding:7px;gap:6px}#map{gap:12px}.bar{font-size:.9rem}}
 @media print{#reset{display:none}section{overflow:visible}*{print-color-adjust:exact}}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px auto;padding:16px 5%;max-width:980px;gap:12px;border-top:1px solid #87978f;font-size:15px}footer a{color:inherit;font-weight:600}body{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #db7025;outline-offset:2px}@media print{*{print-color-adjust:exact}footer{display:none}}
+#map{background:radial-gradient(#395069 1px,transparent 1px) center/18px 18px,#10243b}.node{border-radius:24px}.node.hit{background:#a5f2d6}.node[aria-pressed=true]{background:#164eb6;box-shadow:0 0 0 3px #8acbff}.node b{font-size:12px}aside{background:#f2f8fc}#status h3{border-top:1px solid #bbd4dc;padding-top:10px} @media(prefers-reduced-motion:no-preference){.node.hit{animation:wave .42s ease-out both;animation-delay:var(--delay)}@keyframes wave{from{opacity:.55;background:#fff}to{opacity:1}}}
 </style>
 </head>
 <body>
@@ -39,8 +40,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
 <div class="layout">
 <div id="map" role="group" aria-label="Выберите узел">
 <svg aria-hidden="true"><defs>
-<marker id="normal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#607c96"/></marker>
-<marker id="active" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#00775d"/></marker>
+<marker id="normal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#b7cde0"/></marker>
+<marker id="active" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#61ffc3"/></marker>
 </defs><g fill="none"></g></svg>
 </div>
 <aside><div id="status" role="status" aria-atomic="true"></div><p class="note">Стрелка идёт от источника к зависимому узлу. Синий узел выбран. Зелёным отмечены зависимые узлы.</p></aside>
@@ -103,11 +104,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
   }
   function select(i) {
     selected = i;
+    $('result').textContent=i<0?result:'Выбранный узел: «'+nodes[i]+'». Что нужно перепроверить?';
     distance = cascade(i);
     $('reset').disabled = i < 0;
     buttons.forEach((btn,j) => {
       btn.setAttribute('aria-pressed',String(i === j));
-      btn.classList.toggle('hit',distance.has(j) && i !== j);
+      btn.style.setProperty('--delay', ((distance.get(j)||0)*120)+'ms');btn.classList.toggle('hit',distance.has(j) && i !== j);
     });
     status.replaceChildren();
     if (i < 0) {
@@ -128,6 +130,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
       }
       if (edges.some(([a,b]) => b === i && distance.has(a))) add(status,'p','Есть обратная связь с выбранным узлом.');
     }
+    if(i>=0)add(status,'p','Проверяйте от ближайших связей к дальним. Повторный выбор снимает подсветку.');
     draw();
   }
   function draw() {
@@ -140,15 +143,17 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px aut
       const reach = Math.min(box.width*.19,110);
       const bend = x + side*(18 + (reach-18)*Math.abs(a-b)/(nodes.length-1));
       const y = from.top - box.top + from.height/2 - (a === b ? 13 : side*5);
-      const z = to.top - box.top + to.height/2 + (a === b ? 13 : side*5);
+      const incoming=edges.filter(([u,v])=>v===b && (u<b)===(a<b));
+      const slot=incoming.findIndex(([u])=>u===a);
+      const z=to.top-box.top+to.height*(slot+1)/(incoming.length+1);
       const path = document.createElementNS('http://www.w3.org/2000/svg','path');
       const on = distance.has(a);
       const ctrl = a === b ? x+reach : bend;
       path.setAttribute('d',`M${x} ${y} C${ctrl} ${y} ${ctrl} ${z} ${x} ${z}`);
-      path.setAttribute('stroke',on ? '#00775d' : '#607c96');
+      path.setAttribute('stroke',on ? '#61ffc3' : '#b7cde0');
       path.setAttribute('stroke-width',on ? 3 : 1.7);
       path.setAttribute('marker-end',on ? 'url(#active)' : 'url(#normal)');
-      if (!on && selected >= 0) path.setAttribute('opacity','.22');
+      if (!on && selected >= 0) path.setAttribute('opacity','.82');
       if (on) lines.append(path); else lines.prepend(path);
     }
   }

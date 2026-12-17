@@ -14,7 +14,7 @@ summary{cursor:pointer;color:#004e72;font-weight:bold}footer{border-left:5px sol
     <div id="stage" hidden>
     <strong id="stamp"></strong>
     <svg viewBox="0 0 320 158" aria-hidden="true" style="width:100%">
-    <path d="M10 10V146H308 M10 78H308" stroke="#58718b" fill="none"/>
+    <path d="M49 10V146H308 M49 78H308" stroke="#58718b" fill="none"/>
     <polyline id="one" stroke="#64e2d0"/><polyline id="two" stroke="#ffca74" stroke-dasharray="6 4"/>
     <circle r="5" fill="#64e2d0"/><rect width="8" height="8" fill="#ffca74"/></svg>
     <div class="pair"><span>● Прибавляем 10<b id="a"></b></span><span>■ Удваиваем<b id="b"></b></span></div>
@@ -27,7 +27,13 @@ summary{cursor:pointer;color:#004e72;font-weight:bold}footer{border-left:5px sol
     <script>(()=>{
     const el=id=>document.getElementById(id), root=document.querySelector('.lab');
     const rows=JSON.parse(root.dataset.frames), slider=el('slide'), btn=el('go'), start=btn.textContent;
-    const peak=Math.max(1,...rows.flatMap(r=>r.slice(1,3))), x=i=>10+298*i/(rows.length-1), y=v=>146-136*v/peak;
+    const peak=Math.max(1,...rows.flatMap(r=>r.slice(1,3))), x=i=>49+259*i/(rows.length-1), y=v=>146-136*v/peak;
+    for(const fraction of [0,.5,1]){
+      const mark=document.createElementNS('http://www.w3.org/2000/svg','text');
+      mark.setAttribute('x',44);mark.setAttribute('text-anchor','end');mark.setAttribute('fill','#cbe2f1');mark.setAttribute('font-size','11');mark.setAttribute('y',150-136*fraction);
+      mark.textContent=(fraction*peak).toLocaleString(langCode(),{notation:'compact',maximumSignificantDigits:2});root.querySelector('svg').append(mark);
+    }
+    function langCode(){return document.documentElement.lang}
     let timer;
     function draw(i){
       slider.value=i;const r=rows[i];el('stamp').textContent=r[0];el('note').textContent=r[3];
