@@ -3,7 +3,7 @@ name: native-operator-interaction
 description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Native Operator Interaction
@@ -83,3 +83,6 @@ For progress updates, report only a meaningful change, its evidence and the next
 ## Release and license
 
 Version 1.1.0 is a visual update in the Schatz collection. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+
+## История с прогнозом — story
+Для одной партии одинаковых объектов и одного цикла с ограниченной вместимостью выбери story. Не моделируй этим непрерывный поток. Глава 1 спрашивает именно об остатке, 2 объясняет перенос, 3 предлагает найти границу. Пример и ограничения: [Сцены](references/scenes.md).

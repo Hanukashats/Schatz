@@ -1,0 +1,63 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>@@title@@</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;background:#fff7e6;color:#122f38;font:18px/1.5 system-ui;overflow-wrap:anywhere;--ink:#103949;--hot:#ffab65;--sea:#197887}.night{background:#eeedff;--ink:#211d46;--hot:#ffc46a;--sea:#5157ab}header,main,footer{margin:0 4%}header{padding:4vh 0}h1,h2{font:normal clamp(36px,5.6vw,82px)/1.02 Georgia;letter-spacing:-.04em;margin:.22em 0;max-width:19em}h2{font-size:clamp(28px,3vw,48px)}small{font:bold 12px monospace;letter-spacing:.13em}main{display:grid;grid-template-columns:58% 36%;gap:6%;align-items:start}figure{position:sticky;top:3vh;margin:0;background:var(--ink);color:white;border-radius:26px;padding:4%;z-index:1;box-shadow:0 20px 45px #19283020}svg{width:100%;display:block}nav,label,footer,.labels{display:flex;justify-content:space-between;align-items:center;gap:6px}.labels span{flex:1;text-align:center;font-size:clamp(14px,1.5vw,16px)}button{background:white;border:0;border-radius:30px;font:inherit;font-size:15px;min-height:44px;padding:6px 15px;color:var(--ink);cursor:pointer}button:last-child{background:var(--hot)}button:disabled{opacity:.55}input{width:100%;accent-color:var(--hot);height:44px}label{margin-top:12px}output{color:var(--hot);font-size:20px}#state{min-height:3em;font-weight:600;font-size:16px}section{min-height:78vh;padding:4vh 0;border-top:1px solid #29354040}section:last-of-type{min-height:92vh}footer{padding:40px 0;flex-wrap:wrap}a{color:inherit}.dot{fill:var(--hot);stroke:var(--ink);stroke-width:2}.done{fill:#afffd9}.night .hills{display:none}
+@media(prefers-reduced-motion:no-preference){.dot{transition:transform .75s cubic-bezier(.36,.02,.29,1),fill .65s}}
+@media(max-width:760px){main{display:block}figure{top:0;padding:13px;font-size:15px}svg{max-height:24vh}section{padding:2vh 0;min-height:63vh}header{padding:18px 0}#state{font-size:14px}button{padding:5px 12px}}
+@media(max-height:630px){figure{position:static}section,section:last-of-type{min-height:0;padding:1em 0}}
+@media print{main{display:block}figure{position:static;print-color-adjust:exact}section,section:last-of-type{min-height:0;padding:0;break-inside:avoid}nav,input{display:none}}
+section small{display:none}#answers button{background:var(--ink);color:white;margin:4px;min-width:50px}#answers{padding-bottom:12px}</style><body class="@@theme@@"><header><small>МИНИ-ОПЫТ</small><h1>@@title@@</h1>Листайте страницу или нажимайте «Далее».</header>
+<main><figure><nav><button id="back">← Назад</button><small id="step">1 / 3</small><button id="next">Далее →</button></nav>
+<svg viewBox="0 0 480 234" aria-hidden="true"><defs>
+<g id="car"><path d="M0 26L12 21L21 6H49L60 22L78 28V44H0Z"/><path fill="#93ddd8" d="M17 21L25 10H46L54 21Z"/><circle cx="16" cy="44" r="8" fill="white"/><circle cx="63" cy="44" r="8" fill="white"/></g>
+<g id="boat"><path d="M-9 33H89L73 53H5Z"/><path fill="white" d="M3 32V16H24V2H53V16H70V32Z"/><path d="M14 24H59M32 10H45"/></g>
+<g id="house"><path fill="#fff2cd" d="M10 55V18H70V55Z"/><path d="M-4 22L38 -9L84 22Z M30 55V33H50V55"/></g>
+<g id="file"><path fill="#fff5de" d="M14 -8H51L66 8V57H14Z"/><path d="M50 -8V9H66M25 21H55M25 31H55M25 41H40"/></g>
+<g id="server"><rect x="3" width="74" height="54" rx="8"/><path d="M3 18H77M3 36H77M16 9H24M16 27H24M16 45H24"/></g>
+<g id="person"><circle cx="40" cy="10" r="18"/><path d="M8 55Q13 4 67 34L75 55Z" fill="#afffd9"/></g>
+<g id="coin"><circle cx="40" cy="26" r="30"/><circle cx="40" cy="26" r="21"/></g>
+<g id="tree"><path d="M40 56V0"/><path fill="#afffd9" d="M4 36L40 -9L76 36Z"/></g>
+</defs><rect width="480" y="12" height="218" rx="20" fill="var(--sea)"/><circle cx="326" cy="58" r="34" fill="#ffdab0"/><path class="hills" fill="#72b6aa" d="M0 105L105 43L190 102L344 77L418 33L480 86V130H0Z"/><path fill="var(--ink)" opacity=".55" d="M0 126Q160 110 300 130T480 120V208Q480 230 460 230H20Q0 230 0 208Z"/>
+<g stroke="var(--ink)" stroke-width="4" stroke-linejoin="round" fill="var(--hot)">@@art@@</g>
+<path stroke="white" stroke-width="3" fill="none" d="M134 94h44l-9 -8m9 8l-9 8M300 94h44l-9 -8m9 8l-9 8"/>
+<g id="dots"></g></svg><div class="labels">@@labels@@</div>
+<label>@@control@@ <output id="count">@@c@@</output></label><input id="limit" type="range" min="0" max="26" value="@@c@@" aria-label="@@control@@"><div id="state" aria-live="polite">Останется: @@left@@</div></figure>
+<article>@@parts@@<p>@@source@@</p><details><summary>Как посчитать вручную</summary>Берём меньшее из двух чисел: размер партии и вместимость. Вычитаем это число из размера партии — получаем остаток.</details></article></main>@@credit@@
+<script>
+const $=id=>document.getElementById(id), sections=[...document.querySelectorAll('section')], n=@@n@@;
+let stage=0;
+const dots=Array.from({length:n},()=>{
+ const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ dot.setAttribute('r',8);$('dots').append(dot);return dot;
+});
+const answers=document.createElement('div');answers.id='answers';sections[0].append(answers);
+function paint(){
+ const c=Number($('limit').value),done=stage?Math.min(c,n):0;
+ if(!stage){
+  answers.replaceChildren();const left=Math.max(0,n-c);
+  for(const x of [...new Set([left,0,n,Math.floor(n/2),Math.min(n,c)])].sort((a,b)=>a-b)){
+   const b=document.createElement('button');b.textContent=x;b.onclick=()=>{jump(1);$('state').prepend(x===left?'Верно! ':'Ваш ответ: '+x+'. ')};answers.append(b);
+  }
+ }
+ $('count').value=c;$('step').textContent=`${stage+1} / 3`;
+ $('back').disabled=!stage;$('next').textContent=stage===2?'Сначала':'Далее →';
+ $('state').textContent=stage?`Готово: ${done} из ${n} · Останется: ${n-done}. `+(c>n?`Свободно: ${c-n}.`:`${n} − ${done} = ${n-done}`):`В очереди: ${n}. Выберите ответ в задании.`;
+ dots.forEach((dot,i)=>{
+  const moved=i<done,j=moved?i:i-done;
+  dot.setAttribute('class',moved?'dot done':'dot');
+  dot.style.transform=`translate(${(moved?350:30)+20*(j%6)}px,${149+20*Math.floor(j/6)}px)`;
+ });
+}
+function offset(){return innerWidth<=760?document.querySelector('figure').offsetHeight+10:40}
+function sync(){
+ if(innerHeight<=630)return;
+ const index=sections.reduce((s,e,i)=>e.getBoundingClientRect().top<=offset()+innerHeight*.14?i:s,0);
+ if(index!==stage){stage=index;paint()}
+}
+function jump(i){
+ stage=i;if(!i)$('limit').value=@@c@@;
+ paint();if(innerHeight>630)scrollBy(0,sections[i].getBoundingClientRect().top-offset());
+}
+$('limit').oninput=()=>{paint()};
+$('back').onclick=()=>jump(Math.max(0,stage-1));$('next').onclick=()=>jump((stage+1)%3);
+addEventListener('scroll',sync,{passive:true});addEventListener('resize',sync);paint();sync();
+</script></body></html>

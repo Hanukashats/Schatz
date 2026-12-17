@@ -228,7 +228,37 @@ def special(d, model):
     return page.replace('<main', fallback(data, model) + '<main', 1)
 
 
+def story(d):
+    fields = 'title control source icons labels total capacity chapters model'.split()
+    if set(d)-{'brand'} != set(fields) or d['model'] != 'story' or type(d.get('brand', True)) is not bool:
+        raise ValueError('Неверные поля истории')
+    n, c = d['total'], d['capacity']
+    if type(n) is not int or type(c) is not int or not (1 <= n <= 24 and 0 <= c <= 26):
+        raise ValueError('Размер партии 1–24, вместимость 0–26')
+    def group(a, size=3):
+        if not isinstance(a, list) or len(a) != size:
+            raise ValueError('Неверное число элементов')
+        return a
+    icons = group(d['icons'])
+    if any(not isinstance(i, str) or i not in 'car boat house file server person coin tree'.split() for i in icons):
+        raise ValueError('Неизвестный объект')
+    parts = []
+    for i, pair in enumerate(group(d['chapters'])):
+        h, body = map(text, group(pair, 2))
+        parts.append(f'<section><small>0{i+1} / 03</small><h2>{h}</h2><p>{body}</p></section>')
+    values = {k:text(d[k]) for k in ['title','control','source']}
+    values.update(n=str(n), c=str(c), left=str(max(0,n-c)), parts=''.join(parts),
+                  credit=CREDIT if d.get('brand', True) else '',
+                  labels=''.join('<span>'+text(x)+'</span>' for x in group(d['labels'])),
+                  art=''.join(f'<use href="#{icon}" x="{x}" y="66"/>' for icon,x in zip(icons,[40,200,360])),
+                  theme='sea' if icons[1]=='boat' else 'night')
+    template = (Path(__file__).resolve().parents[1]/'assets/story.html').read_text(encoding='utf-8')
+    return re.sub(r'@@(\w+)@@', lambda m: values[m[1]], template)
+
+
 def render(d):
+    if isinstance(d, dict) and (d.get('model') == 'story' or 'chapters' in d):
+        return story(d)
     if not isinstance(d, dict):
         raise ValueError('Ожидается один объект данных')
     live = bool(set(d).intersection({'stages','model',*SPECIAL.values()}))
