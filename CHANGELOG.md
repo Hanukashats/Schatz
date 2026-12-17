@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 — Linked experiments
+
+Five offline lessons, 16 approaches, a bounded calculation graph with map and history, stricter input checks and exact finance controls. Includes 1.2–1.5.
+
 ## 1.5.0 — Offline path experiments (local build)
 
 - Compare explicitly approved routes under individual or combined node failures. Priority, shared dependencies and a minimal restore set are visible; timings are optional.

@@ -28,7 +28,13 @@ def series(rows, unit):
 
 
 
+def only(d, allowed):
+    if not isinstance(d, dict) or set(d) - allowed:
+        raise ValueError('Unsupported fields for this model')
+
+
 def lab(m, lang):
+    only(m, set('question analogy names unit axis frames rule'.split()))
     ru = lang.startswith('ru')
     def tr(a, b):
         return a if ru else b
@@ -99,12 +105,14 @@ def studio(d):
         raise ValueError('Studio expects Russian input and boolean brand')
     fields = {'footer': CREDIT if d.get('brand', True) else ''}
     if model == 'orchard':
+        only(d, {'model', 'brand', 'lang', 'increment'})
         k = d.get('increment', 10)
         if type(k) is not int or not 3 <= k <= 20:
             raise ValueError('Expected an increment of 3–20')
         t = next(i for i in range(9) if 2**i > 1+k*i)
         fields.update(k=str(k), answer=f'В сезоне {t} справа {2**t}, слева {1+k*t}.')
     elif model == 'flow':
+        only(d, set('model brand lang stages result source limit unit'.split()))
         stages = d['stages']
         if not isinstance(stages, list) or not 2 <= len(stages) <= 6:
             raise ValueError('Expected 2–6 stages')
@@ -296,6 +304,10 @@ def map_paths(frame):
     return layers
 
 
+CURRENCIES = {'RUB': '₽', 'USD': '$', 'EUR': '€'}
+PERIODS = {'месяц': 'месяц', 'неделя': 'неделю', 'год': 'год'}
+
+
 def fallback(data, model, route=None):
     """Встроенный ответ на том же входе для читателя без JavaScript."""
     arr = data[SPECIAL[model]]
@@ -305,8 +317,12 @@ def fallback(data, model, route=None):
         answer = '; '.join(arr[a] + ' → ' + arr[b] for a, b in data['edges'])
     elif model == 'finance':
         price, cost, rent, sales = arr
-        answer = (f'За месяц: ({price} − {cost}) × {sales} − {rent} = '
-                  f'{(price-cost)*sales-rent} ₽.')
+        period = PERIODS[data.get('period', 'месяц')]
+        symbol = CURRENCIES[data.get('currency', 'RUB')]
+        answer = (f'За {period}: ({price} − {cost}) × {sales} − {rent} = '
+                  f'{(price-cost)*sales-rent} {symbol}.')
+        if price > cost:
+            answer += f' Без убытка от {math.ceil(rent / (price-cost))} шт.'
     else:
         route = route or itinerary(arr)
         def km(v):
@@ -325,9 +341,17 @@ def special(d, model):
     if d.get('lang', 'ru') != 'ru':
         raise ValueError('Russian components only')
     key = SPECIAL[model]
+    extra = {'network': {'edges'}, 'finance': {'currency', 'period'}}
+    only(d, {'model', 'lang', 'brand', 'result', 'source', 'limit', key} | extra.get(model, set()))
     data = {n: d[n] for n in ('result', 'source', 'limit')}
     for value in data.values():
         text(value)
+    if model == 'finance':
+        for name, options in [('currency', CURRENCIES), ('period', PERIODS)]:
+            if name in d:
+                if not isinstance(d[name], str) or d[name] not in options:
+                    raise ValueError('Invalid ' + name)
+                data[name] = d[name]
     arr = d[key]
     if not isinstance(arr, list):
         raise ValueError('List required')
@@ -362,6 +386,9 @@ def special(d, model):
     fields = {'footer': CREDIT if d.get('brand', True) else '',
               'payload': escape(json.dumps(data, ensure_ascii=False))}
     route = None
+    if model == 'finance':
+        fields.update(symbol=CURRENCIES[d.get('currency', 'RUB')],
+                      period=PERIODS[d.get('period', 'месяц')])
     if model == 'geo':
         route = itinerary(arr)
         frame = map_frame(arr)
@@ -521,7 +548,124 @@ def relay(d):
     return re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
 
 
+LINK_OPS = {'add': lambda a,b:a+b, 'sub':lambda a,b:a-b, 'mul':lambda a,b:a*b,
+            'min': min, 'max': max, 'pct':lambda a,b:100*a/b, 'div':lambda a,b:a/b,
+            'floor': lambda a,b: math.floor(a/b)}
+LINK_ICONS = {'server','coin','building','target','person','flow','alert','box','truck','document','tree','chart'}
+
+
+def linked_plan(d):
+    """Strictly ordered dependencies. No expressions, filenames or executable input."""
+    def need(cond):
+        if not cond:
+            raise ValueError('Некорректный диапазон, поле или зависимость linked')
+
+    def num(x):
+        return type(x) in (float,int) and abs(x) <= 10**12
+
+    def rows(key, low, high, width):
+        a = d[key]
+        need(isinstance(a, list) and low <= len(a) <= high)
+        need(all(isinstance(r, list) and len(r) == width for r in a))
+        return a
+
+    labels = 'title source limit owner period question analogy check'.split()
+    only(d, set(labels) | set('model brand controls nodes views goal guard history scenarios sites'.split()))
+    need(d['model'] == 'linked' and type(d.get('brand',True)) is bool)
+    for key in labels:
+        text(d[key])
+    controls, units, bounds = {}, {}, {}
+
+    def field(k, label, unit):
+        need(isinstance(k, str) and re.fullmatch('[a-z][a-z0-9_]{0,23}', k))
+        need(k not in units and k not in ('constructor','prototype'))
+        text(label); text(unit)
+        need(len(label) <= 72 and len(unit) <= 24)
+        units[k] = unit
+
+    for k,label,unit,lo,hi,start in rows('controls',1,12,6):
+        field(k,label,unit)
+        need(all(type(v) is int and abs(v) <= 10**8 for v in (lo,hi,start)))
+        need(lo <= start <= hi and lo < hi)
+        bounds[k] = (lo,hi)
+        controls[k] = start
+    for k,label,unit,op,a,b,icon in rows('nodes',1,36,7):
+        need(icon in LINK_ICONS and op in LINK_OPS)
+        need(all(num(t) or isinstance(t,str) and t in units for t in (a,b)))
+        if op in ('min','max','add','sub'):
+            need(all(units[t] == unit for t in (a,b) if isinstance(t,str)))
+        if op == 'pct':
+            need(unit == '%' and (num(a) or num(b) or units[a] == units[b]))
+        field(k,label,unit)
+    v = d['views']
+    need(isinstance(v,list) and 1 <= len(v) <= 12 and len(set(v)) == len(v))
+    need(all(k in units for k in v))
+    for key in ('goal','guard'):
+        r = d[key]
+        need(isinstance(r,list) and len(r) == 3 and r[0] in units and r[1] in ('>=','<=') and num(r[2]))
+    need(d['goal'][0] != d['guard'][0])
+    for a,b in rows('history',0,48,2):
+        need(num(a) and num(b))
+    stages = [controls]
+    for name, changes in rows('scenarios',0,8,2):
+        text(name); only(changes,set(controls)); need(bool(changes))
+        for k,v in changes.items():
+            need(type(v) is int and bounds[k][0] <= v <= bounds[k][1])
+        stages.append({**controls, **changes})
+    for s in stages:
+        for k,_,_,op,a,b,_ in d['nodes']:
+            x,y = s.get(a,a),s.get(b,b)
+            need(op not in ('pct','div','floor') or y != 0)
+            s[k] = LINK_OPS[op](x,y)
+            need(num(s[k]))
+    if 'sites' in d:
+        sites = rows('sites',2,12,4)
+        for name,lat,lon,k in sites:
+            text(name); need(num(lat) and num(lon) and abs(lat)<=90 and abs(lon)<=180 and k in units)
+            need(all(s[k] >= 0 for s in stages))
+        need(len({units[s[3]] for s in sites}) == 1)
+    return stages
+
+
+def linked(d):
+    try:
+        states = linked_plan(d)
+    except (TypeError, KeyError, ArithmeticError) as err:
+        raise ValueError('Проверьте поля и диапазоны linked') from err
+    names = {k:(text(n),text(u)) for k,n,u,*_ in d['controls']+d['nodes']}
+    fallback = ''
+    for name, s in zip(['База']+[n for n,_ in d['scenarios']],states):
+        fallback += '<p><strong>'+text(name)+'</strong>: '+'; '.join(
+            f'{names[k][0]}: {s[k]} {names[k][1]}' for k in dict.fromkeys(d['views']+[d['goal'][0],d['guard'][0]]))+'</p>'
+    geometry, pos = '', []
+    if 'sites' in d:
+        frame = map_frame(d['sites']); pos = frame['xy']; layers = map_paths(frame)
+        geometry = ('<section id="region"><h2>Где меняется нагрузка</h2>'
+                    '<svg id="atlas" viewBox="-640 -640 1280 1280" role="img" aria-label="Карта, расшифровка ниже">'
+                    f'<path fill="var(--land)" fill-rule="evenodd" d="{layers["land"]}"/>'
+                    f'<path fill="var(--water)" d="{layers["lakes"]}"/>'
+                    f'<path fill="none" stroke="var(--water)" stroke-width="3" d="{layers["rivers"]}"/>'
+                    '<g id="dots"></g></svg><p id="legend"></p><div id="places"></div>'
+                    '<small>Natural Earth · географический фон, не маршрут. При совпадении точек смотрите список.</small></section>')
+    fields = {k:text(d[k]) for k in ('title','source','limit','question','owner','period','analogy','check')}
+    raw = json.dumps(d, ensure_ascii=False, sort_keys=True, separators=(',',':'))
+    fields.update(footer=CREDIT if d.get('brand',True) else '', fallback=fallback,
+                  signature=hashlib.sha256(raw.encode()).hexdigest()[:20], payload=escape(raw),
+                  geometry=geometry, positions=escape(json.dumps(pos)))
+    template = (Path(__file__).resolve().parents[1]/'assets/linked.html').read_text(encoding='utf-8')
+    return re.sub(r'@@([a-z]+)@@',lambda m:fields[m[1]],template)
+
+
 def render(d):
+    if isinstance(d, dict) and d.get('model') == 'linked':
+        return linked(d)
+    if isinstance(d, dict) and d.get('model') in ('methods', 'attention', 'mix', 'strategy'):
+        only(d, {'model', 'brand'})
+        brand = d.get('brand', True)
+        if type(brand) is not bool:
+            raise ValueError('brand must be boolean')
+        path = Path(__file__).resolve().parents[1] / 'assets' / (d['model'] + '.html')
+        return path.read_text(encoding='utf-8').replace('@@footer@@', CREDIT if brand else '')
     if isinstance(d, dict) and (d.get('model') == 'relay' or 'stations' in d or 'paths' in d):
         return relay(d)
     if isinstance(d, dict) and d.get('model') == 'cycles':
@@ -558,6 +702,8 @@ def dispatch(d):
 
 
 def classic(d):
+    only(d, set('lang result source limit brand edition theme steps rows caption unit '
+                'anchors concept people legend checks lab'.split()))
     lang = text(d['lang'])
     body = [f'<h1>{text(d["result"])}</h1>', f'<p>{text(d["source"])}</p>']
     if 'lab' in d:

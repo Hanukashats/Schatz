@@ -1,13 +1,43 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Мастерская · баланс</title><style>
-body{background:#f7f0dd;color:#183e35;font:18px/1.5 system-ui;margin:0;overflow-wrap:anywhere}main{max-width:740px;margin:auto;padding:5%}h1,b{font:clamp(34px,6vw,58px)/1.07 Georgia}section{border-radius:24px;padding:6%;color:white;background:#143f36}b{color:#ffdc96;display:block;margin:10px 0}label{display:block;margin:16px 0}input{width:100%;height:40px;accent-color:#ffc36a}button{background:#ffdc96;color:#173b33;border:0;border-radius:26px;padding:14px;font:inherit;cursor:pointer}summary{cursor:pointer}details,footer{margin-top:22px}a{display:block;color:inherit}meter{width:100%;height:25px}output{float:right} @media print{body{print-color-adjust:exact}button{display:none}}footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px auto;padding:16px 5%;max-width:980px;gap:12px;border-top:1px solid #87978f;font-size:15px}footer a{color:inherit;font-weight:600}body{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #db7025;outline-offset:2px}@media print{*{print-color-adjust:exact}footer{display:none}}
+body{background:#f7f0dd;color:#183e35;font:18px/1.5 system-ui;margin:0;overflow-wrap:anywhere}main{max-width:940px;margin:auto;padding:5%}h1,b{font:clamp(34px,6vw,58px)/1.07 Georgia}section{border-radius:24px;padding:6%;color:white;background:#143f36}b{color:#ffdc96;display:block;margin:10px 0}label{display:block;margin:16px 0}input{width:100%;height:40px;accent-color:#ffc36a}button{background:#ffdc96;color:#173b33;border:0;border-radius:26px;padding:14px;font:inherit;cursor:pointer}summary{cursor:pointer}details,footer{margin-top:22px}a{display:block;color:inherit}meter{width:100%;height:25px}output{float:right} @media print{body{print-color-adjust:exact}button{display:none}}footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px auto;padding:16px 5%;max-width:980px;gap:12px;border-top:1px solid #87978f;font-size:15px}footer a{color:inherit;font-weight:600}body{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #db7025;outline-offset:2px}@media print{*{print-color-adjust:exact}footer{display:none}}
+#exact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:10px;margin-bottom:16px}#exact label{margin:0}input[type=number]{box-sizing:border-box;font:inherit;border-radius:6px;padding:4px}
 </style>
-<body data-payload="@@payload@@"><main><small>ПРАКТИКУМ　/　ЭКОНОМИКА</small><h1></h1><p id="context"></p><section>Результат за месяц<b aria-live="polite"></b><div id="tip"></div><p>Выручка <span id="rev"></span><meter min="0" aria-label="Выручка"></meter>Расходы <span id="cost"></span><meter min="0" aria-label="Расходы"></meter></p><div id="controls"></div><button>Вернуть исходные значения</button></section><details><summary>Как это проверить?</summary><p>Из цены вычитаем переменные расходы на единицу. Умножаем разницу на объём продаж и вычитаем постоянные расходы. Первый объём без убытка округляем вверх до целой продажи. Считаем в рублях без изменения спроса.</p></details><p id="limit"></p>@@footer@@</main>
+<body data-payload="@@payload@@"><main><small>ПРАКТИКУМ　/　ЭКОНОМИКА</small><h1></h1><p id="context"></p><section>Результат за @@period@@<b aria-live="polite"></b><div id="tip"></div><p>Выручка <span id="rev"></span><meter min="0" aria-label="Выручка"></meter>Расходы <span id="cost"></span><meter min="0" aria-label="Расходы"></meter></p><div id="controls"></div><div id="exact"></div><button id="reset">Вернуть исходные значения</button></section><details><summary>Как это проверить?</summary><p>Из цены вычитаем переменные расходы на единицу. Умножаем разницу на объём продаж и вычитаем постоянные расходы. Первый объём без убытка округляем вверх до целой продажи. Валюта — @@symbol@@. Считаем без изменения спроса.</p></details><p id="limit"></p>@@footer@@</main>
 <script>
-const d=JSON.parse(document.body.dataset.payload),e=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ru')+' ₽';
+const d=JSON.parse(document.body.dataset.payload),e=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ru')+' @@symbol@@';
 e('h1').textContent=d.result;e('#context').textContent=d.source;e('#limit').textContent=d.limit;
-const inputs=['Цена, ₽','Затраты на единицу, ₽','Постоянные расходы, ₽','Продажи, шт.'].map((name,i)=>{let l=document.createElement('label'),s=document.createElement('input');l.textContent=name;l.append(document.createElement('output'),s);s.type='range';s.min=0;s.max=Math.max(100,2*d.finance[i]);s.value=d.finance[i];s.oninput=draw;e('#controls').append(l);return s});
+const names=['Цена, @@symbol@@','Затраты на единицу, @@symbol@@','Постоянные расходы, @@symbol@@ за @@period@@','Продажи за @@period@@, шт.'];
+const numbers=[];
+const inputs=names.map((name,i)=>{
+  const label=document.createElement('label'), slider=document.createElement('input');
+  label.textContent=name;
+  slider.type='range';slider.min=0;slider.step=1;
+  label.append(document.createElement('output'),slider);
+  e('#controls').append(label);
+  const field=document.createElement('label'), number=document.createElement('input');
+  field.textContent=name;
+  number.type='number';number.min=0;number.max=2000000;number.step=1;
+  number.id=['price','variable','fixed','sales'][i];
+  field.append(number);e('#exact').append(field);numbers.push(number);
+  slider.oninput=()=>{number.value=slider.value;draw()};
+  number.oninput=()=>{
+    if(!Number.isInteger(number.valueAsNumber)||!number.validity.valid)return;
+    slider.max=Math.max(+slider.max,number.valueAsNumber);
+    slider.value=number.value;draw();
+  };
+  number.onblur=()=>number.value=slider.value;
+  return slider;
+});
 function draw(){const [p,v,f,q]=inputs.map(s=>{s.previousSibling.textContent=s.value;return +s.value}),r=p*q,c=v*q+f,m=p-v;
+if(m>0)inputs[3].max=Math.max(+inputs[3].max,Math.ceil(f/m)+1);
 e('b').textContent=fmt(r-c);e('#rev').textContent=fmt(r);e('#cost').textContent=fmt(c);document.querySelectorAll('meter').forEach((el,i)=>{el.max=Math.max(1,c,r);el.value=i?c:r});
 e('#tip').textContent=m>0?'Без убытка от '+Math.ceil(f/m)+' шт.':m===0&&f===0?'При любом объёме результат нулевой.':f===0?'Без убытка только при нулевых продажах.':'При этой цене объём не покроет расходы.'}
-e('button').onclick=()=>{inputs.forEach((s,i)=>s.value=d.finance[i]);draw()};draw();
+function reset(){
+  inputs.forEach((s,i)=>{
+    s.max=Math.max(100,2*d.finance[i]);
+    s.value=numbers[i].value=d.finance[i];
+  });
+  draw();
+}
+e('button').onclick=reset;reset();
 </script></body></html>

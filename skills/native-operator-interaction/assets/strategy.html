@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Форма — экономика мебельной сети</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#eef1f4;color:#142943;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}main{max-width:1180px;margin:auto;padding:clamp(10px,3vw,36px)}header,.pair,.actions,label{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin:4px 0 20px;font-size:14px}header strong{font-size:23px;letter-spacing:.12em}header span{text-align:right}article{background:#102e50;color:white;border-radius:22px;padding:clamp(18px,4vw,48px);display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:16px}h1,h2,p{margin:0 0 14px}h1,h2{font-weight:550;letter-spacing:-.04em;line-height:1.1}h1{font-size:clamp(31px,4.6vw,58px)}h2{font-size:clamp(23px,3vw,32px)}article p{color:#c6d9eb;max-width:52ch}svg{display:block;width:100%}.actions{justify-content:flex-start;flex-wrap:wrap;margin-top:22px}button,input{font:inherit;color:inherit}button{background:#f7ce89;border:0;color:#142943;border-radius:30px;padding:12px 18px;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.09)}button+button{background:transparent;color:white;box-shadow:inset 0 0 0 1px #8ba1b7}:focus-visible{outline:3px solid #639fff;outline-offset:3px}.grid{display:grid;grid-template-columns:2fr 3fr;gap:16px;margin:16px 0}section,details{background:white;border-radius:18px;padding:clamp(15px,2.6vw,30px)}small,.note{font-size:14px;color:#51637a}label{margin-top:14px;font-size:15px;font-weight:550}input[type=number]{width:94px;flex:none;border:1px solid #bacad8;background:#f6f9fc;padding:8px;border-radius:8px;text-align:right;font-size:16px}input:invalid{border-color:#b13325}input[type=range]{width:100%;margin:0;height:26px;accent-color:#2458a4;cursor:pointer}#profit{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;font-weight:600;line-height:1.2}.pair{flex-wrap:wrap}.good{color:#086a56}.bad{color:#ad3527}#delta{font-weight:650}#story{padding:14px;background:#edf4fc;border-radius:10px;margin:15px 0}table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}td,th{text-align:right;padding:7px 0 7px 5px;border-bottom:1px solid #e1e7eb}th:first-child{text-align:left;width:39%;padding-left:0}tbody th{font-weight:450}thead{color:#52657a}td:last-child{font-weight:650}#meter{display:flex;background:#e1e8ef;border-radius:6px;overflow:hidden;height:14px;margin:12px 0}#fill{background:#265da2}#loss{background:repeating-linear-gradient(120deg,#bf4a31 0 5px,#e68666 5px 8px)}.kr{border-top:1px solid #dce5eb;padding:14px 0}.kr b{display:block}#decision{font-size:20px;font-weight:650}#chart{max-height:210px;margin:12px auto}#weeks th:first-child{width:17%}summary{cursor:pointer;font-weight:650}details p{margin:14px 0 0}#capacityText{margin-top:16px} @media(max-width:800px){article,.grid{grid-template-columns:1fr}article svg{max-width:320px;margin:auto}.grid{gap:10px;margin:10px 0}}@media(max-width:450px){table{font-size:12px}td,th{padding-left:2px}header{font-size:12px}button{font-size:14px;padding:12px}.actions{gap:8px}article svg{max-width:228px}.pair{gap:4px}body{font-size:15px}}
+@media(max-width:600px){.actions{display:grid;grid-template-columns:1fr;width:100%}.actions button{width:100%;padding:10px}article>svg{max-height:120px}}</style><style>footer{padding:18px 5%;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;font-size:14px}footer a{color:inherit}@media print{footer{display:none}}</style></head><body><noscript><style>main{display:none}</style><section style="padding:5%;max-width:65ch;margin:auto"><h1>Когда реклама съедает прибыль</h1><p>Сеть салонов, учебный пример за неделю. База: 400 обращений, 40 заказов, прибыль 400 000 ₽. Расширение рекламы: 800 обращений, 56 заказов, только 42 отгрузки. 14 отмен и рост затрат сводят прибыль к нулю. Более точный отбор: 280 обращений, 42 заказа, 520 000 ₽ прибыли. Цель 500 000 ₽, доля целевых не ниже 50%, отмены не выше 5%. Сценарии не доказывают эффект рекламы.</p><p>Для эксперимента откройте файл в браузере с поддержкой сценариев.</p></section></noscript><main>
+<header><strong>ФОРМА</strong><span>Сеть мебельных салонов<br>Учебная модель · одна неделя</span></header>
+<article><div><h1>Когда реклама съедает прибыль</h1><p>Салоны продают диваны на заказ. Что произойдёт, если купить больше обращений, а цех и доставка останутся прежними?</p><div class="actions"><button id="growth">Увеличить охват</button><button id="focus">Точнее выбрать аудиторию</button><button id="reset">Сбросить</button></div></div>
+<svg viewBox="0 0 360 224" aria-label="Эскиз двухместного дивана" role="img"><defs><pattern id="mesh" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#accce4" opacity=".17"/></pattern></defs><rect width="360" height="224" fill="url(#mesh)"/><g stroke="#e3edf6" stroke-width="1.6" fill="#20476b" stroke-linejoin="round"><path d="M54 109V59Q54 41 73 41H287Q306 41 306 59V109L291 161H69Z"/><rect x="64" y="50" width="114" height="72" rx="13"/><rect x="182" y="50" width="114" height="72" rx="13"/><path d="M40 143H320V167H40ZM52 167V183H60L64 167M308 167V183H300L296 167"/><g fill="#356084"><rect x="61" y="111" width="118" height="32" rx="9"/><rect x="181" y="111" width="118" height="32" rx="9"/><rect x="31" y="89" width="35" height="72" rx="10"/><rect x="294" y="89" width="35" height="72" rx="10"/></g><path d="M76 99L90 63L129 76L115 110Z" fill="#eabd77"/><path d="M31 172V211M329 172V211M31 201H329M25 207L37 195M323 207L335 195M8 41H47M8 183H43M16 41V183" fill="none" stroke="#efc888" stroke-width="1"/></g></svg></article>
+<div class="grid"><section><h2>План сети</h2><p class="note">Введите целое число или передвиньте ползунок. Кнопки сверху заменяют весь план. «До» — исходная неделя.</p><div id="controls"></div></section>
+<section><small>Операционная прибыль за неделю</small><div class="pair" aria-live="polite"><div id="profit"></div><span id="delta"></span></div><p id="story"></p><table aria-label="Экономика недели"><thead><tr><th>Показатель</th><th>До</th><th>После</th></tr></thead><tbody id="compare"></tbody></table><div id="capacityText"></div><div id="meter" aria-hidden="true"><div id="fill"></div><div id="loss"></div></div><small>Синий — отгрузки, штриховка — потерянные заказы, серый — свободные места.</small></section></div>
+<div class="grid"><section><h2>OKR на неделю</h2><p>Расти прибыльно, не привлекая случайную аудиторию и не срывая обещания клиентам.</p><div id="goals"></div><p id="decision"></p><small>План принимаем только при выполнении цели и обеих защитных метрик. Без обращений или заказов соответствующую долю проверить нельзя.</small></section>
+<section><h2>Проверка по неделям</h2><p class="note">Прибыль, тыс. ₽. Синим — учебные наблюдения, пунктиром — текущий план, повторённый каждую неделю. Разница = наблюдение − план.</p><svg id="chart" viewBox="0 0 340 142" role="img" aria-label="Прибыль по неделям, значения в таблице ниже"></svg><table id="weeks"><thead><tr><th>Нед.</th><th>Набл.</th><th>План</th><th>Разница</th></tr></thead><tbody id="history"></tbody></table><p id="average" style="margin:14px 0 0"></p></section></div>
+<details open><summary>Числа и допущения модели</summary><p id="rules"></p><p>Обращения = бюджет ÷ цена обращения. Целевые лиды подходят по бюджету и срокам. Умножаем обращения на их долю, затем целевые лиды на конверсию. На каждом этапе округляем вниз до целого.</p><p>Один заказ — один диван. Отгрузки ограничены меньшей из двух мощностей. Излишек отменяется без переноса, выручку признаём при отгрузке. Прибыль = выручка − переменные расходы − реклама − постоянные расходы − компенсации за отмены.</p><p>Мощность меняется в пределах оплаченных смен. Цена обращения, качество и конверсия задаются независимо. Налоги и сезонность не моделируем. Наблюдения вымышлены, не меняются при настройке плана и не доказывают эффект рекламы.</p></details>
+</main><script>
+'use strict';
+const DATA={
+ base:{budget:400,cpl:1000,quality:50,conversion:20,shop:42,delivery:45},
+ growth:{budget:800,quality:35},focus:{budget:350,cpl:1250,quality:75},
+ price:100,cost:65,fixed:600,penalty:5,target:500,minQuality:50,maxCancel:5,
+ observed:[315,380,425,390,350,410]
+};
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2}),signed=n=>(n>0?'+':'')+fmt(n);
+const fields={budget:['Реклама, тыс. ₽',0,2000],cpl:['Цена обращения, ₽',100,5000],quality:['Целевые лиды, %',0,100],conversion:['Из целевых в заказ, %',0,100],shop:['Цех, диванов',0,150],delivery:['Доставка, диванов',0,150]};
+function calculate(s){
+ const leads=Math.floor(s.budget*1000/s.cpl),qualified=Math.floor(leads*s.quality/100),orders=Math.floor(qualified*s.conversion/100);
+ const cap=Math.min(s.shop,s.delivery),shipped=Math.min(cap,orders),cancel=orders-shipped;
+ const revenue=shipped*DATA.price,variable=shipped*DATA.cost,fees=cancel*DATA.penalty;
+ return {...s,leads,qualified,orders,cap,shipped,cancel,revenue,variable,fees,fixed:DATA.fixed,profit:revenue-variable-fees-s.budget-DATA.fixed};
+}
+const before=calculate(DATA.base);
+let state;
+function el(tag,parent,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;parent.append(node);return node}
+for(const [key,[title,min,max]] of Object.entries(fields)){
+ const label=el('label',$('controls'),title),num=el('input',label),range=el('input',$('controls'));
+ for(const field of [num,range]){
+  Object.assign(field,{type:field===num?'number':'range',min,max,step:1,id:field===num?key:key+'Range'});
+  field.setAttribute('aria-label',title);field.required=field===num;
+  field.oninput=()=>{if(!field.validity.valid)return;state[key]=field.valueAsNumber;(field===num?range:num).value=state[key];render()};
+ }
+ num.onblur=()=>{num.value=state[key]};num.onkeydown=e=>{if(e.key==='Enter')num.blur()};
+}
+function load(patch){state={...DATA.base,...patch};for(const key of Object.keys(fields))$(key).value=$(key+'Range').value=state[key];render()}
+function row(parent,values,key){const tr=el('tr',parent);if(key)tr.dataset.metric=key;values.forEach((v,i)=>{const cell=el(i?'td':'th',tr,v);if(!i)cell.scope='row'})}
+function historyChart(plan){
+ const a=DATA.observed,lo=Math.min(plan,...a),hi=Math.max(plan,...a),x=i=>20+i*300/Math.max(1,a.length-1),y=v=>112-92*(v-lo)/(hi-lo||1);
+ const svg=$('chart');svg.replaceChildren();$('history').replaceChildren();
+ function shape(tag,attrs){const n=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n}
+ shape('line',{x1:5,x2:335,y1:y(plan),y2:y(plan),stroke:'#a95221','stroke-width':2,'stroke-dasharray':'6 4'});
+ shape('polyline',{points:a.map((v,i)=>x(i)+','+y(v)).join(' '),fill:'none',stroke:'#265da2','stroke-width':3});
+ a.forEach((v,i)=>{shape('circle',{cx:x(i),cy:y(v),r:4,fill:'#265da2'});shape('text',{x:x(i),y:137,'text-anchor':'middle',fill:'#51637a','font-size':13}).textContent=i+1;row($('history'),[i+1,fmt(v),fmt(plan),signed(v-plan)])});
+ const avg=a.reduce((s,v)=>s+v,0)/a.length;
+ $('average').textContent=`В среднем ${fmt(avg)} тыс. ₽. Отклонение от плана: ${signed(avg-plan)} тыс. ₽. План достигнут в ${a.filter(v=>v>=plan).length} из ${a.length} недель.`;
+}
+function render(){
+ const s=calculate(state),d=s.profit-before.profit;
+ $('profit').textContent=fmt(s.profit*1000)+' ₽';$('profit').dataset.value=s.profit*1000;
+ $('delta').textContent=signed(d*1000)+' ₽ к базе';$('delta').className=d<0?'bad':d?'good':'';
+ const bottleneck=s.shop===s.delivery?'цех и доставка':s.shop<s.delivery?'цех':'доставка';
+ $('story').textContent=(s.leads>before.leads&&d<0?'Обращений больше, а прибыль ниже. ':'')+`Обращения: ${signed(s.leads-before.leads)}, отгрузки: ${signed(s.shipped-before.shipped)}. Вклад отгрузок в изменение прибыли: ${signed((s.shipped-before.shipped)*(DATA.price-DATA.cost))} тыс. ₽, рекламы: ${signed(before.budget-s.budget)}, компенсаций: ${signed(before.fees-s.fees)}.`;
+ $('compare').replaceChildren();
+ for(const [k,name] of Object.entries({leads:'Обращения',quality:'Целевые, %',qualified:'Целевые, шт.',orders:'Заказы',cap:'Лимит выпуска и доставки',shipped:'Отгрузки',cancel:'Отмены',revenue:'Выручка',variable:'Переменные',budget:'Реклама',fixed:'Постоянные',fees:'Компенсации',profit:'Прибыль'}))row($('compare'),[name+(['revenue','variable','budget','fixed','fees','profit'].includes(k)?', тыс. ₽':''),fmt(before[k]),fmt(s[k])],k);
+ $('capacityText').textContent=`Лимит задаёт ${bottleneck}: ${s.cap} шт. `+(s.cancel?`Не хватает мест: ${s.cancel}. Сначала проверьте возможность увеличить мощность.`:`Резерв: ${s.cap-s.shipped} шт.`);
+ const scale=Math.max(s.cap,s.orders,1);$('fill').style.width=s.shipped/scale*100+'%';$('loss').style.width=s.cancel/scale*100+'%';
+ const cancel=s.orders?s.cancel*100/s.orders:null;
+ const tests=[['Цель · прибыль',s.profit,DATA.target,' тыс. ₽',true],['Защита · доля целевых',s.leads?s.quality:null,DATA.minQuality,'%',true],['Защита · доля отмен',cancel,DATA.maxCancel,'%',false]];
+ $('goals').replaceChildren();let pass=true;
+ for(const [title,v,t,u,up] of tests){const ok=v!==null&&(up?v>=t:v<=t);pass=pass&&ok;const box=el('div',$('goals'),title);box.className='kr';el('b',box,`${v===null?'Нет данных':fmt(v)+u} · порог ${up?'≥':'≤'} ${fmt(t)}${u} · ${ok?'да':'нет'}`).className=ok?'good':'bad'}
+ $('decision').textContent=pass?'План проходит проверку':'План требует пересмотра';$('decision').className=pass?'good':'bad';historyChart(s.profit);
+}
+$('rules').textContent=`Все суммы здесь в тыс. ₽. Цена дивана — ${DATA.price}, производство и доставка — ${DATA.cost} на отгрузку, компенсация — ${DATA.penalty} на отмену, постоянные расходы сети — ${DATA.fixed} в неделю.`;
+$('growth').onclick=()=>load(DATA.growth);$('focus').onclick=()=>load(DATA.focus);$('reset').onclick=()=>load({});load({});
+</script>
+@@footer@@
+</body></html>
