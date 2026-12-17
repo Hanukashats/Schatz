@@ -2,6 +2,12 @@
 
 [Overview](../README.md) · [Research and limits](RESEARCH.md) · [MIT license](../LICENSE)
 
+## Physical map data · 1.4.0
+
+The geographic layer is a derivative of [Natural Earth 5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/f1890d9f152c896d250a77557a5751a93d494776/geojson) ([public domain](https://github.com/nvkelso/natural-earth-vector/blob/f1890d9f152c896d250a77557a5751a93d494776/LICENSE.md)). Data provenance is separate from the MIT license for the renderer. The two example city lists use `ne_10m_populated_places_simple.geojson` (SHA-256 `fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f`), rounded to four decimal places. They do not describe operating routes.
+
+From the repository root, `python3 -B docs/build_atlas.py /path/to/natural-earth-vector/geojson atlas-rebuilt.json` checks three input digests before packing integer coordinates at 0.0001° resolution and bounding boxes. Use the `geojson` directory of revision `f1890d9f152c896d250a77557a5751a93d494776`. The resulting file must match `skills/native-operator-interaction/assets/atlas.json` byte for byte. No installer or runtime download is involved. The runtime accepts LF and CRLF line endings; otherwise the layer must match exactly. The following sections describe the historical package.
+
 ## Release identity
 
 - Collection: **Schatztruhe**, a treasure chest of tools for working with agents.

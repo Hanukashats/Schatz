@@ -1,169 +1,333 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Атлас маршрута</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@title@@</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eff4f4;color:#123442;font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
-main{max-width:1160px;margin:auto;padding:clamp(12px,4vw,48px)}
-h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,44px);line-height:1.15;letter-spacing:-.035em}h2{font-size:23px;line-height:1.25}
-#result{max-width:74ch;margin:12px 0 24px;color:#405f68;white-space:pre-line}
-.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(296px,1fr);background:white;border-radius:20px;overflow:hidden;box-shadow:0 12px 40px #13364612}
-.chart{background:#103748;color:white;position:relative}#map{display:block;width:100%;height:clamp(300px,42vw,480px);background:radial-gradient(ellipse at 30% 20%,#195364,transparent 80%)}
-.summary,.controls,button{display:flex;align-items:center;gap:12px}.summary,.controls{justify-content:space-between}.summary{padding:16px 20px 0;color:#c1ddde;font-size:14px}.summary strong{font-size:21px;color:#ffda82}
-article,aside{padding:clamp(16px,2.4vw,28px)}aside{border-left:1px solid #dce8e9}aside h2{margin-bottom:4px}small,#coords,.notes{color:#506d77;font-size:14px}
-.controls{margin-bottom:12px;color:#086963;font-weight:650}button{border:none;background:none;color:inherit;font:inherit;cursor:pointer;min-height:44px}button:hover:not(:disabled){background:#e5f4f1}button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid #15847e;outline-offset:-3px}
-.controls button{justify-content:center;border-radius:50%;width:44px;background:#eff5f5;font-size:24px}.controls span{margin-right:auto}
-#coords{font-variant-numeric:tabular-nums;margin:6px 0 12px}#description{white-space:pre-line}#progress{margin-top:16px;font-weight:600;color:#086963}
-#stops{margin-top:16px;max-height:560px;overflow:auto}#stops button{width:100%;padding:12px 8px;text-align:left;border-top:1px solid #e3eded;min-height:56px}#stops b{flex:none;text-align:center;width:30px;line-height:30px;border-radius:50%;background:#e4eeee}#stops small{margin-left:auto;white-space:nowrap}#stops [aria-current=true]{background:#def4ef;font-weight:650}#stops [aria-current=true] b{background:#10685f;color:white}
-.notes{margin-top:20px}.notes p+p{margin-top:6px}.pin{cursor:pointer;outline:none}.pin text{fill:#103748;font:bold 14px system-ui;pointer-events:none}.pin circle{fill:#d7fffa;stroke:#103748;stroke-width:2}.pin[aria-pressed=true] circle{fill:#ffda82;stroke:#fff;stroke-width:3}.pin:hover circle,.pin:focus-visible circle{stroke:#ffae48;stroke-width:5}
-@media(max-width:780px){.layout{display:block}aside{border:0;border-top:1px solid #dce8e9}#stops{max-height:none}.summary{padding:12px 14px 0}}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin:18px auto;padding:16px 5%;max-width:980px;gap:12px;border-top:1px solid #87978f;font-size:15px}footer a{color:inherit;font-weight:600}body{overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #db7025;outline-offset:2px}@media print{*{print-color-adjust:exact}footer{display:none}}
-.chart{background:radial-gradient(ellipse at 30% 20%,#265b69,transparent 70%),#102839}.summary{flex-wrap:wrap}.place{font:600 13px system-ui;paint-order:stroke;stroke:#102839;stroke-width:5;fill:white;pointer-events:none}.pin[aria-pressed=true] circle{fill:#ffd276}#progress{padding:12px;background:#eff7ef;border-radius:12px}@media(prefers-reduced-motion:no-preference){#passed{transition:stroke-dashoffset .65s ease-out}.pin circle{transition:r .25s}}
-</style>
-<body data-payload="@@payload@@">
+:root{--ink:#112f32;--muted:#496061;--sea:#0d373f;--sun:#ffbf69;--jade:#00695e;--line:#c8cfc4;--paper:#f9f6ec}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main,footer{max-width:1280px;padding:clamp(16px,3vw,42px);margin:auto}h1,h2,p{margin:0}h1,h2,.metric{font:normal clamp(37px,4.6vw,67px)/1.04 Georgia,serif;letter-spacing:-.043em}h2{font-size:clamp(24px,2.1vw,33px)}
+.head,.bar,.controls,.tag,.legend,.num,.caps,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.head{justify-content:space-between;margin:16px 0 24px}.head h1{flex:1 1 540px;text-wrap:balance}.metric{font-size:clamp(35px,3.8vw,52px);white-space:nowrap;display:block}
+.caps,.tag,.eyebrow{font:bold 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}.caps{color:var(--jade);border-bottom:1px solid var(--line);padding-bottom:10px;justify-content:space-between}.tag{gap:7px}.tag svg{width:26px;height:26px}.eyebrow{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(270px,1fr);column-gap:3%;align-items:start}.left,aside,article{min-width:0}.plate{background:#0d353c;border-radius:22px;overflow:hidden;color:#f7f4e4;box-shadow:0 12px 24px #132f3420}
+#map{display:block;width:100%;height:clamp(395px,38vw,505px);background:#103842}#terrain path{vector-effect:non-scaling-stroke;stroke-linejoin:round}#land{fill:url(#earth);stroke:#b7d2ab;stroke-width:1.5}#lakes{fill:#194957;stroke:#9dbfa9;stroke-width:.7}#rivers{fill:none;stroke:#125464;stroke-width:2.1;stroke-linecap:round}
+#waterlines{opacity:.075}.track{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#route{stroke:#fff8df;stroke-width:3}#passed{stroke:#ffc15c;stroke-width:4.5}.pin{cursor:pointer;outline:none}.pin text,.place,#north text,#scale text{font:bold 13px system-ui;pointer-events:none}.pin text{fill:#103541}.pin .dot{fill:#fbf6df;stroke:#0a313a;stroke-width:2.7}.pin[aria-pressed=true] .dot{fill:#ffbf69;stroke:#082d35;stroke-width:3.5}.pin:hover .dot,.pin:focus-visible .dot{fill:#ffe6a3;stroke:#9c4414;stroke-width:4}.pin.skip .dot{fill:#123239;stroke:#f6e8cd;stroke-width:2;stroke-dasharray:3 2}.pin.skip text{fill:white}
+.place,#scale text{paint-order:stroke;stroke:#0b3038;stroke-linejoin:round;stroke-width:5;fill:white}.place{font-size:15px}.place.chosen{fill:#ffdb91}.place.omitted{fill:#ffd394}#runner{pointer-events:none}#scale text{font-size:12px}
+.controls{border-top:1px solid #ffffff3b;padding:12px 16px;justify-content:space-between;background:#0b3038;gap:8px}.controls div{display:flex;gap:6px;min-width:0}.controls #index{font-size:14px;letter-spacing:.05em}.legend{line-height:1.35;gap:10px 24px;font-size:14px;padding:14px 0;color:var(--muted)}.legend span:before{content:'';display:inline-block;width:28px;height:3px;background:#fff8df;border:2px solid #19343b;vertical-align:middle;margin-right:7px;border-radius:4px}.legend .dash:before{background:repeating-linear-gradient(90deg,#ffdaa1 0 7px,#2b2f2a 7px 11px);border-color:#2b2f2a}#straight:before{background:#48f4d0}#straight{font-weight:650;color:#084c42}.legend{gap:7px 17px}
+button{border:1px solid transparent;color:inherit;background:transparent;cursor:pointer;font:inherit;min-height:44px;padding:7px 13px;border-radius:12px;overflow-wrap:anywhere}button:disabled{opacity:.48;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #d45e16;outline-offset:3px}.controls button{border-color:#96b9b8;min-width:44px;font-size:19px;padding:6px 12px}.controls button:enabled:hover{border-color:white}.controls #play{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--sun);color:#082f37;border-color:transparent;font-size:15px;font-weight:700;min-width:125px}
+#experiment{border-top:1px solid var(--line);padding-top:15px;margin-top:3px}#experiment h2{margin-bottom:8px}.choices{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.choices button{font-size:15px;border:1px solid #9cad9f;padding:8px 13px;font-weight:600;max-width:100%}.choices button:hover{border-color:#225b53}.choices button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#comparison{background:#e5efdf;padding:14px 16px;border-radius:12px}#delta{font-size:19px;color:#075b50;display:block}#reason{margin-top:5px;font-size:15px}#totals{text-align:right}#base{color:var(--muted);font-size:14px}
+#stops{margin:12px 0 20px;max-height:430px;overflow-y:auto;padding:3px}#stops button{position:relative;display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;gap:9px;border-radius:9px;min-height:52px;width:100%;text-align:left;padding:8px 7px;font-size:16px}#stops button:hover{background:#e7ecdf}#stops button[aria-current=true]{background:#dcebdd;font-weight:700}#stops button b{display:grid;place-items:center;height:30px;width:30px;border-radius:50%;border:1px solid #9db2a0;font-size:14px;background:var(--paper)}#stops button[aria-current=true] b{color:#fff;background:#086359;border-color:transparent}#stops small{font-size:13px;font-weight:500;white-space:nowrap;color:#405a54}#stops .excluded span{color:#884417}#stops .excluded b{border-style:dashed}
+article{border-top:1px solid var(--line);padding-top:15px}#name{margin-bottom:6px}#description{margin:12px 0;white-space:pre-line}#coords{font-size:14px;color:var(--muted)}#progress{color:var(--jade);font-weight:650;font-size:15px}.muted{color:var(--muted);font-size:14px;margin-top:5px}.notes{font-size:14px;color:var(--muted);margin:24px 0 0;padding-top:13px;border-top:1px solid var(--line)}.notes p+p{margin-top:5px}a{color:inherit}footer{justify-content:space-between;padding-top:0;font-size:14px}summary{cursor:pointer;padding:7px 0;color:var(--ink);font-weight:650}
+@media(max-width:850px){.layout{display:block}#map{height:clamp(314px,90vw,450px)}aside{margin-top:24px}#stops{max-height:none}.head{margin:14px 0;gap:10px}.head h1{flex-basis:100%}#totals{text-align:left;display:flex;gap:5px 12px;align-items:baseline;flex-wrap:wrap}.metric{font-size:32px}.controls{padding:9px 10px;gap:4px}.controls button{padding:6px 10px}.place{font-size:13px}.legend{padding:11px 0}.caps{gap:6px;font-size:11px}.tag{font-size:11px}.eyebrow{font-size:11px}}
+@media(max-width:370px){main{padding:12px}#play{min-width:0!important}.controls #index{font-size:12px}.controls button{padding:5px 8px}#stops button{font-size:15px}.caps .tag svg{width:21px;height:21px}}
+@media print{*{print-color-adjust:exact}body{background:white}main{padding:0}.controls,footer,.choices{display:none}.plate{box-shadow:none}#map{height:335px}#stops{max-height:none;overflow:visible}.layout{display:block}article,#experiment,.plate,#stops button{break-inside:avoid}aside{margin:12px 0}#stops button{min-height:34px;padding:3px 6px}}
+</style></head>
+<body data-payload="@@payload@@" data-chart="@@chart@@">
 <main>
-<h1>Атлас маршрута</h1><p id="result"></p>
-<div class="layout">
-<section>
-<div class="chart">
-<div class="summary"><span>Между точками по сфере</span><strong id="total"></strong></div>
-<svg id="map" role="group" aria-label="Схема маршрута. Выберите точку">
-<defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" stroke="#b0e8ed" stroke-opacity=".2" fill="none"/><path d="M0 5V0H5" fill="none" stroke="#9bd5de"/></pattern></defs>
-<rect y="12" width="100%" height="100%" fill="url(#grid)"/>
-<g transform="translate(24 32)" fill="#d7fffa"><text text-anchor="middle" font-size="12">С</text><path d="M0 4L-7 26 0 21 7 26Z"/></g>
-<polyline id="route" fill="none" stroke="#81e4d7" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
-<polyline id="passed" fill="none" stroke="#ffda82" stroke-width="4" stroke-linejoin="round"/>
+<div class="caps"><span class="tag"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" stroke="currentColor" fill="none"/><path fill="currentColor" d="M16 0l3 13 13 3-13 3-3 13-3-13-13-3 13-3Z"/></svg>Атлас маршрута</span><span id="count"></span></div>
+<div class="head"><h1 id="result">@@title@@</h1><div id="totals"><span class="eyebrow">По дугам сферы</span><b id="total" class="metric"></b><span id="base" hidden></span></div></div>
+<div class="layout"><div class="left"><div class="plate">
+<svg id="map" role="group" aria-label="Карта маршрута. Выберите точку по номеру">
+<defs>
+ <linearGradient id="water" x2=".22" y2="1"><stop stop-color="#0c313c"/><stop offset="1" stop-color="#16606b"/></linearGradient>
+ <linearGradient id="earth" x1="0" x2=".9" y2="1"><stop stop-color="#bdcda3"/><stop offset=".8" stop-color="#83b398"/><stop offset="1" stop-color="#9bc0a1"/></linearGradient>
+
+ <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" stroke="#eef7e4" stroke-width="1" fill="none"/><path d="M0 4V0H4" stroke="#d5f1ed" fill="none"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#water)"/>
+<g id="terrain" fill-rule="evenodd" aria-hidden="true">
+ <path id="land" d="@@land@@"/><path id="rivers" d="@@rivers@@"/>
+ <path id="lakes" d="@@lakes@@"/>
+</g>
+
+<rect id="waterlines" width="100%" height="100%" fill="url(#grid)"/>
+<g id="north" transform="translate(27 37)" aria-hidden="true"><circle r="18" fill="#092e39" stroke="#e9f4d0"/><path fill="#fff9db" d="M0 -13L-7 9 0 5 7 9Z"/><path fill="#f2a353" d="M0 -13V5L7 9Z"/><text fill="#fff" text-anchor="middle" y="-21" style="paint-order:stroke;stroke:#0c3940;stroke-width:4">С</text></g>
+<g id="scale" stroke="#fffde6" fill="none" aria-hidden="true"><path id="ruler"/><text id="scaleText" y="-9"></text></g>
+<g class="track" aria-hidden="true"><path id="priorEdge" stroke="#2b2f2a" stroke-width="5" stroke-dasharray="6 7"/><path id="prior" stroke="#ffdaa1" stroke-width="2.5" stroke-dasharray="6 7"/><path id="edge" stroke="#19343b" stroke-width="7"/><path id="route"/><path id="passed"/><path id="bypass" stroke="#48f4d0" stroke-width="4.5"/><g id="arrows"></g></g>
 <g id="leaders"></g><g id="pins"></g><g id="names"></g>
-</svg></div>
-<article>
-<div class="controls"><span id="index"></span><button id="prev" aria-label="Предыдущая точка">←</button><button id="next" aria-label="Следующая точка">→</button></div>
-<div aria-live="polite" aria-atomic="true"><h2 id="name"></h2><p id="coords"></p><p id="description"></p><p id="progress"></p></div>
-</article></section>
-<aside><h2>Путь по точкам</h2><small>Справа — от предыдущей точки</small><nav id="stops" aria-label="Точки маршрута"></nav></aside>
+<g id="runner" visibility="hidden" aria-hidden="true"><circle r="11" fill="#ffb055" stroke="#14323b" stroke-width="2"/><path d="M-5 -6 8 0 -5 6 -2 0Z" fill="#103437"/></g>
+</svg>
+<div class="controls"><button type="button" id="play">▶ Проехать</button><span id="index"></span><div><button id="prev" aria-label="Предыдущая точка">←</button><button id="next" aria-label="Следующая точка">→</button></div></div>
 </div>
-<div class="notes"><p id="source"></p><p id="limit"></p></div>
+<div class="legend"><span id="solid">Маршрут по точкам</span><span id="dashed" class="dash" hidden></span><span id="straight" hidden></span></div>
+<section id="experiment"><h2>Что будет, если пропустить точку?</h2>
+<div class="choices" id="choices" role="group" aria-label="Пропустить одну промежуточную точку"></div>
+<div id="comparison" aria-live="polite" aria-atomic="true"><b id="delta"></b><p id="reason"></p></div></section>
+</div>
+<aside><h2>Остановки</h2><p class="muted">Справа — от предыдущей точки</p><nav id="stops" aria-label="Точки маршрута"></nav>
+<article aria-live="polite" aria-atomic="true"><h2 id="name"></h2><p id="coords"></p><p id="description"></p><p id="progress"></p></article></aside>
+</div>
+<div class="notes"><p id="limit"></p><p id="source"></p><details><summary>Как устроена карта и расчёт</summary>
+<p>Участок — кратчайшая дуга сферы радиусом 6 371,0088 км. Из полной длины вычитаем два соседних участка и прибавляем прямой. Округляем только для показа. Линии на плоской карте условны. Движение показывает порядок точек, а не время пути.</p>
+<p>Физическая карта: Natural Earth 5.1.2, 1:50 млн. Показаны обобщённые контуры суши, озёр и крупных рек. Масштаб приблизителен у середины карты, особенно вблизи полюсов. Нет данных о дорогах и препятствиях. Не для навигации.</p></details></div>
 </main>
 <script>
 (() => {
-  const el = id => document.getElementById(id);
-  const text = (id, value) => el(id).textContent = value ?? '';
-  let data, points;
-  try {
-    data = JSON.parse(document.body.dataset.payload);
-    points = data.points.map(([name, lat, lon, description]) => {
-      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || [lat,lon].some(v => v == null || String(v).trim() === '')) throw Error();
-      return {name, lat:+lat, lon:+lon, description};
-    });
-    if (points.length < 2 || points.length > 12) throw Error();
-  } catch {
-    document.querySelector('.layout').remove();
-    text('result','Не удалось построить маршрут. Проверьте координаты и количество точек (от 2 до 12).');
-    return;
-  }
-  text('result', data.result);
-  if (data.source) text('source', 'Источник: ' + data.source);
-  text('limit', data.limit);
-  const rad = Math.PI / 180;
-  const format = km => km < 1 ? Math.round(km*1000)+' м' : km.toLocaleString('ru-RU',{maximumFractionDigits:1})+' км';
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const set = (id, value) => { $(id).textContent = value; };
+  const data = JSON.parse(document.body.dataset.payload);
+  const chart = JSON.parse(document.body.dataset.chart);
+  const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:1});
+  const km = n => n < 1 ? `${Math.round(n*1000)} м` : `${fmt.format(n)} км`;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const svg = (parent, tag, attrs) => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k, v);
     parent.append(node);
     return node;
   };
-  let total = 0, current = 0;
-  points.forEach((p,i) => {
-    const a = points[i-1] || p;
-    const delta = ((p.lon-a.lon+540)%360)-180;
-    p.x = (a.x || 0) + delta; // Разворачиваем долготу при пересечении линии перемены дат.
-    const h = Math.sin((p.lat-a.lat)*rad/2)**2 + Math.cos(a.lat*rad)*Math.cos(p.lat*rad)*Math.sin(delta*rad/2)**2;
-    total += p.leg = 2*6371.0088*Math.asin(Math.sqrt(Math.min(1,h)));
-    p.sum = total;
-    p.row = document.createElement('button');
-    const n = document.createElement('b'), distance = document.createElement('small');
-    n.textContent = i+1;
-    distance.textContent = i ? format(p.leg) : 'Старт';
-    p.row.append(n,document.createTextNode(p.name),distance);
-    el('stops').append(p.row);
-    p.pin = svg(el('pins'),'g',{class:'pin',role:'button',tabindex:0,'aria-label':`${i+1}. ${p.name}`});
-    svg(p.pin,'title',{}).textContent = p.name;
-    svg(p.pin,'rect',{x:-20,y:-20,width:40,height:40,fill:'transparent'});
-    p.dot = svg(p.pin,'circle',{r:16});
-    svg(p.pin,'text',{'text-anchor':'middle',y:5}).textContent = i+1;
-    p.row.onclick = p.pin.onclick = () => select(i);
-    p.pin.onkeydown = e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i); }
+  const tag = (parent, name, label) => {
+    const node = document.createElement(name);
+    node.textContent = label;
+    parent.append(node);
+    return node;
+  };
+  const points = data.points.map(([name,lat,lon,note], i) => ({name,lat,lon,note,i}));
+  const buttons = [], last = points.length - 1;
+  let active = points, current = 0, skip = 0, total = chart.total;
+  let fraction = 0, running = false, previous = null, frame = 0, width, height, zoom;
+  const map = $('map');
+  set('source','Источник: '+data.source);
+  set('limit',data.limit);
+  for (const p of points) {
+    const {name,i} = p;
+    p.row = tag($('stops'), 'button','');
+    tag(p.row,'b',i+1);
+    tag(p.row,'span',name);
+    p.length = tag(p.row,'small','');
+    p.pin = svg($('pins'),'g',{class:'pin',role:'button',tabindex:0});
+    svg(p.pin,'title',{}).textContent = name;
+    svg(p.pin,'circle',{r:21,fill:'transparent'});
+    svg(p.pin,'circle',{r:14,class:'dot'});
+    svg(p.pin,'text',{'text-anchor':'middle',y:4.5}).textContent=i+1;
+    const choose = () => {
+      if (skip && skip===i) compare(0);
+      select(active.indexOf(p));
     };
-  });
-  text('total',format(total));
-  const path = list => list.map(p => p.xy.join(',')).join(' ');
-  function select(i) {
-    current = i;
-    const line=el('passed');line.style.transition='none';
-    const p = points[i];
-    points.forEach((point,j) => {
-      point.pin.setAttribute('aria-pressed',j===i);
-      point.dot.setAttribute('r',j===i ? 19 : 16);
-      point.row.setAttribute('aria-current',j===i);
-    });
-    el('passed').setAttribute('points',path(points.slice(0,i+1)));
-    const length=line.getTotalLength();line.style.strokeDasharray=length+' '+length;line.style.strokeDashoffset=length;line.getBoundingClientRect();line.style.transition='';line.style.strokeDashoffset=0;
-    el('prev').disabled = i===0;
-    el('next').disabled = i===points.length-1;
-    annotate();text('index',`Точка ${i+1} из ${points.length}`);
-    text('name',p.name);
-    text('coords',`${Math.abs(p.lat).toFixed(5)}° ${p.lat<0?'ю':'с'}. ш.   ${Math.abs(p.lon).toFixed(5)}° ${p.lon<0?'з':'в'}. д.`);
-    text('description',p.description);
-    text('progress',i ? `От старта: ${format(p.sum)} · Осталось: ${format(total-p.sum)}` : `До следующей точки: ${format(points[1].leg)}`);
-    const list = el('stops');
-    if (list.scrollHeight > list.clientHeight) list.scrollTop += p.row.getBoundingClientRect().top-list.getBoundingClientRect().top-80;
+    p.pin.onclick = p.row.onclick = choose;
+    p.pin.onkeydown = e => {
+      if (e.key===' ' || e.key==='Enter') {e.preventDefault(); choose()}
+    };
   }
-  el('prev').onclick = () => select(current-1);
-  el('next').onclick = () => select(current+1);
-  function annotate(){
-    const group=el('names'),w=el('map').clientWidth,h=el('map').clientHeight;
-    group.replaceChildren();const boxes=points.map(p=>[p.u-23,p.v-23,p.u+23,p.v+23]);
-    for(const p of [points[current],...points.filter((_,i)=>i!==current)]){
-      const label=svg(group,'text',{class:'place'});label.textContent=p.name;
-      const len=label.getComputedTextLength(); let ok=false;
-      for(const [dx,dy] of [[0,-37],[0,38],[len/2+27,0],[-len/2-27,0],[0,-62],[0,64]]){
-        const x=Math.max(10,Math.min(w-len-10,p.u+dx-len/2)),y=p.v+dy;
-        if(x+len>w-6||y<13||y>h-12||boxes.some(([a,b,c,d])=>x<c+4&&x+len>a-4&&y-11<d&&y+11>b))continue;
-        label.setAttribute('x',x);label.setAttribute('y',y+4);boxes.push([x,y-11,x+len,y+11]);ok=true;break;
-      }if(!ok)label.remove();
+  $('experiment').hidden = !chart.options.length;
+  for (let i=0; i<last; i++) {
+    const button = tag($('choices'),'button',i?points[i].name:'Все точки');
+    button.setAttribute('aria-label',i?`Пропустить ${i+1}. ${points[i].name}`:'Вернуть все точки');
+    button.onclick=()=>compare(i);
+    buttons.push(button);
+  }
+
+  function compare(which) {
+    skip = which;
+    const opt = chart.options[which-1];
+    total = opt ? opt.total : chart.total;
+    active = points.filter(p=>!skip || p.i!==skip);
+    let distance = 0;
+    for (const p of points) {
+      const excluded = !!skip && p.i===skip;
+      p.leg = opt && p.i===skip+1 ? opt.direct : chart.legs[p.i];
+      if (!excluded) distance += p.leg;
+      p.sum = distance;
+      p.pin.classList.toggle('skip',excluded);
+      p.row.classList.toggle('excluded',excluded);
+      const title = `${p.i+1}. ${p.name}`+(excluded?' — пропущено, нажмите, чтобы вернуть':'');
+      p.pin.setAttribute('aria-label',title);
+      p.length.textContent=excluded?'Вернуть':(p.i?km(p.leg):'Старт');
+      p.row.setAttribute('aria-label',title+(excluded?'':', '+p.length.textContent));
     }
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===skip));
+    set('total',km(total));
+    set('count',`Остановки · ${active.length} / ${points.length}`);
+    $('base').hidden = $('dashed').hidden = $('straight').hidden = !opt;
+    set('base',opt?'Было '+km(chart.total):'');
+    set('solid',opt?'Без изменений':'Маршрут по точкам');
+    $('solid').hidden = !!opt && points.length===3;
+    if (opt) {
+      set('dashed','Было: '+km(opt.via));
+      set('straight','Напрямую: '+km(opt.direct));
+      const share = chart.total ? opt.gain*100/chart.total : 0;
+      const percent = share>0 && share<0.05 ? '< 0,1' : fmt.format(share);
+      set('delta',opt.gain<.0005?'На этом масштабе разницы нет':`Короче на ${km(opt.gain)} · ${percent} %`);
+      set('reason',`${points[skip-1].name} → ${points[skip+1].name}: через «${points[skip].name}» — ${km(opt.via)}, напрямую — ${km(opt.direct)}. Остальные участки те же.`);
+    } else {
+      set('delta','Какой заезд сильнее всего удлиняет маршрут?');
+      set('reason','Выберите промежуточную точку. Сравните прежний путь по пунктиру и новый отрезок между её соседями.');
+    }
+    select(opt?skip-1:0);
+  }
+
+  function annotate() {
+    const names=$('names'); names.replaceChildren();
+    const boxes=points.map(p=>[p.u-19,p.v-19,p.u+19,p.v+19]);
+    boxes.push([0,0,53,60], [0,height-49,114,height]);
+    const focus=active[current];
+    const segments=points.slice(1).map((b,j)=>[points[j],b]);
+    if(skip)segments.push([points[skip-1],points[skip+1]]);
+    // Keep all labels stable during playback; place crowded names first.
+    const near=p=>points.filter(q=>q!==p && Math.hypot(p.u-q.u,p.v-q.v)<105).length;
+    const priority=[...points].sort((a,b)=>near(b)-near(a)||b.name.length-a.name.length);
+    if (points.length>6)priority.unshift(...priority.splice(priority.indexOf(focus),1));
+    for (const p of priority) {
+      const label=svg(names,'text',{class:'place'+(p===focus?' chosen':'')+(skip && skip===p.i?' omitted':'')});
+      label.textContent=p.name;
+      const len=label.getComputedTextLength(); let best=null, penalty=Infinity;
+      if (len>width-22) {label.remove(); continue}
+      const offsets=[[0,-35],[0,35],[-len/2-25,0],[len/2+25,0]];
+      for(const dy of [-36,36,-55,55,-78,78,-99,99])
+        for (const dx of [0,-len*.36,len*.36]) offsets.push([dx,dy]);
+      for (const [dx,dy] of offsets) {
+        const x=Math.max(10,Math.min(width-len-10,p.u+dx-len/2)),y=p.v+dy;
+        if(y<16 || y>height-14 || boxes.some(([a,b,c,d])=>x<c+6&&x+len>a-6&&y-13<d&&y+13>b)) continue;
+        let hits=0;
+        for(const [a,b] of segments){
+          for (let t=.04;t<1;t+=.04) {
+            const xx=a.x+(b.x-a.x)*t, yy=a.y+(b.y-a.y)*t;
+            if(xx>x-5 && xx<x+len+5 && Math.abs(yy-y)<14)hits++;
+          }
+        }
+        const cost=hits*4+Math.hypot(x+len/2-p.u,y-p.v)+Math.abs(dx)*.08;
+        if(cost<penalty){best=[x,y]; penalty=cost}
+      }
+      if (!best) {label.remove();continue}
+      const [x,y]=best;
+      if (Math.hypot(x+len/2-p.u,y-p.v)>52) {
+        const toX=Math.max(x+6,Math.min(x+len-6,p.u));
+        const angle=Math.atan2(y-p.v,toX-p.u);
+        const line=svg(names,'line',{x1:p.u+16*Math.cos(angle),y1:p.v+16*Math.sin(angle),x2:toX,y2:y,stroke:'#fef6de','stroke-width':1.2,'pointer-events':'none'});
+        names.prepend(line);
+      }
+      label.setAttribute('x',x);label.setAttribute('y',y+4);
+      boxes.push([x,y-11,x+len,y+11]);
+    }
+  }
+
+  // A leg which crosses the chart's edge must not draw a line the long way around.
+  function segment(a,b,progress=1) {
+    const period=2*chart.edge*zoom;
+    let dx=b.x-a.x,dy=b.y-a.y;
+    if (Math.abs(dx)>period/2+.001) dx-=Math.sign(dx)*period;
+    let x=a.x+dx*progress, y=a.y+dy*progress, d='';
+    const side=Math.sign(dx), border=width/2+side*period/2;
+    if (side && side*(x-border)>.001) {
+      const at=a.y+dy*(border-a.x)/dx;
+      d=`L${border} ${at}M${border-side*period} ${at}`;
+      x-=side*period;
+    }
+    return {d:d+`L${x} ${y}`, x,y, angle:Math.atan2(dy,dx)*180/Math.PI};
+  }
+  function path(list) {
+    if(list.length<2)return '';
+    return `M${list[0].x} ${list[0].y}`+list.slice(1).map((b,j)=>segment(list[j],b).d).join('');
+  }
+  function cursor() {
+    const a=active[current], b=active[current+1], runner=$('runner');
+    let line=path(active.slice(0,current+1));
+    if (b && fraction>0 && !motion.matches) {
+      const at=segment(a,b,fraction);
+      line=(line || `M${a.x} ${a.y}`)+at.d;
+      runner.setAttribute('transform',`translate(${at.x} ${at.y}) rotate(${at.angle})`);
+      runner.setAttribute('visibility','visible');
+    } else runner.setAttribute('visibility','hidden');
+    $('passed').setAttribute('d',line);
   }
   function draw() {
-    const w = el('map').clientWidth, h = el('map').clientHeight;
-    const xs = points.map(p=>p.x), ys = points.map(p=>p.lat);
-    const cx = (Math.min(...xs)+Math.max(...xs))/2, cy = (Math.min(...ys)+Math.max(...ys))/2;
-    const k = Math.cos(cy*rad);
-    const scale = Math.min((w-104)/Math.max(1e-10,(Math.max(...xs)-Math.min(...xs))*k), (h-100)/Math.max(1e-10,Math.max(...ys)-Math.min(...ys)));
-    const used = [];
-    el('leaders').replaceChildren();
+    width=map.clientWidth; height=map.clientHeight;
+    if(!width || !height)return;
+    const wide = Math.max(...chart.xy.map(p=>Math.abs(p[0])*2),1);
+    const tall = Math.max(...chart.xy.map(p=>Math.abs(p[1])*2),1);
+    zoom = Math.min((width-100)/wide,(height-122)/tall,Math.min(width,height)/580);
+    zoom = Math.max(zoom,width/3300,height/2900,.01);
+    $('terrain').setAttribute('transform',`translate(${width/2} ${height/2}) scale(${zoom})`);
+    const perKm=zoom*500000/chart.half;
+    const limit=80/perKm, exp=10**Math.floor(Math.log10(limit));
+    const units=[5,2,1].find(n=>exp*n<=limit)*exp;
+    $('scale').setAttribute('transform',`translate(18 ${height-17})`);
+    $('ruler').setAttribute('d',`M0 -5V0H${units*perKm}V-5`);
+    $('ruler').setAttribute('stroke-width',2);set('scaleText','≈ '+km(units));
+    $('scale').style.display=Math.abs(chart.y)>84?'none':'';
+    const used=[];
+    $('leaders').replaceChildren();
     for (const p of points) {
-      const [x,y] = p.xy = [w/2+(p.x-cx)*scale*k,h/2-(p.lat-cy)*scale];
-      // Разносим близкие номера, сохраняя исходные координаты линии.
-      let u=x,v=y;
-      for (let j=1; j<1800 && (u<24 || u>w-24 || v<24 || v>h-24 || (u<50 && v<80) || used.some(([a,b])=>Math.hypot(u-a,v-b)<44)); j++) {
-        const r = 44+6*Math.sqrt(j);
-        u=x+r*Math.cos(j*2.4); v=y+r*Math.sin(j*2.4);
+      p.x=width/2+chart.xy[p.i][0]*zoom; p.y=height/2+chart.xy[p.i][1]*zoom;
+      const ok=(u,v)=>u>21&&u<width-21&&v>21&&v<height-21&&!(u<65&&v<76)&&
+        !(u<127&&v>height-60)&&used.every(([i,j])=>Math.hypot(u-i,v-j)>=43);
+      let u=p.x,v=p.y;
+      for(let j=0;!ok(u,v)&&j<3000;j++) {
+        const r=15+5*Math.sqrt(j);
+        u=p.x+r*Math.cos(j*2.4);v=p.y+r*Math.sin(j*2.4);
       }
-      if (u!==x) {
-        svg(el('leaders'),'line',{x1:x,y1:y,x2:u,y2:v,stroke:'#d7fffa'});
-        svg(el('leaders'),'circle',{cx:x,cy:y,r:4,fill:'#fff'});
+      if(u!==p.x || v!==p.y){
+        svg($('leaders'),'line',{x1:p.x,y1:p.y,x2:u,y2:v,stroke:'#112e39','stroke-width':1.5});
+        svg($('leaders'),'circle',{cx:p.x,cy:p.y,r:3.5,stroke:'#133944',fill:'#fff5cc'});
       }
-      p.u=u;p.v=v;used.push([u,v]);
-      p.pin.setAttribute('transform',`translate(${u} ${v})`);
+      used.push([u,v]);p.u=u;p.v=v;p.pin.setAttribute('transform',`translate(${u} ${v})`);
     }
-    el('passed').style.strokeDasharray='none';annotate();el('route').setAttribute('points',path(points));
-    el('passed').setAttribute('points',path(points.slice(0,current+1)));
+    const prior=skip?path(points.slice(skip-1,skip+2)):'';
+    for(const id of ['prior','priorEdge'])$(id).setAttribute('d',prior);
+    for(const id of ['route','edge'])$(id).setAttribute('d',path(active));
+    $('bypass').setAttribute('d',skip?path([points[skip-1],points[skip+1]]):'');
+    const arrows=$('arrows');arrows.replaceChildren();
+    for(let i=1;i<active.length;i++) {
+      const a=active[i-1], b=active[i];
+      const {x,y,angle}=segment(a,b,.5);
+      if (points.some(p=>Math.hypot(p.u-x,p.v-y)<31))continue;
+      svg(arrows,'path',{d:'M-5 -5L5 0 -5 5',fill:'none',stroke:'#0b2f37','stroke-width':3,
+        transform:`translate(${x} ${y}) rotate(${angle})`});
+    }
+    annotate();cursor();
   }
-  draw(); select(0);
-  new ResizeObserver(draw).observe(el('map'));
+
+  function readStop() {
+    const p=active[current];
+    for(const item of points) {
+      item.row.setAttribute('aria-current',item===p);
+      item.pin.setAttribute('aria-pressed',item===p);
+    }
+    $('prev').disabled=current===0;
+    $('next').disabled=current===active.length-1;
+    set('index',`${current+1} / ${active.length}`);
+    set('name',p.name);
+    set('coords',`${Math.abs(p.lat).toFixed(4)}° ${p.lat<0?'ю':'с'}. ш.  ·  ${Math.abs(p.lon).toFixed(4)}° ${p.lon<0?'з':'в'}. д.`);
+    set('description',p.note);
+    set('progress',current ? `От старта: ${km(p.sum)} · Осталось: ${km(Math.max(0,total-p.sum))}` : `До следующей точки: ${km(active[1].leg)}`);
+    const list=$('stops');
+    if (list.scrollHeight>list.clientHeight)list.scrollTop+=p.row.getBoundingClientRect().top-list.getBoundingClientRect().top-50;
+  }
+  function button() {
+    set('play',running?'Ⅱ Пауза':fraction>0?'▶ Дальше':current===active.length-1?'↻ Сначала':'▶ Показать');
+    $('play').setAttribute('aria-pressed',running);
+  }
+  function pause() {running=false;cancelAnimationFrame(frame);previous=null;button()}
+  function select(index) {
+    pause(); current=index;fraction=0;readStop();button();draw();
+  }
+  function tick(now) {
+    if(!running)return;
+    const elapsed=previous===null?0:Math.min(now-previous,100);
+    previous=now;fraction+=elapsed/1500;
+    if (fraction>=1){
+      current++;fraction=0;readStop();annotate();
+      if(current===active.length-1)pause();
+    }
+    cursor();
+    if(running)frame=requestAnimationFrame(tick);
+  }
+  $('play').onclick=()=>{
+    if (running) {pause();return}
+    if (current===active.length-1)select(0);
+    running=true;button();frame=requestAnimationFrame(tick);
+  };
+  $('prev').onclick=()=>select(Math.max(0,current-1));
+  $('next').onclick=()=>select(Math.min(active.length-1,current+1));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('beforeprint',pause);
+  motion.addEventListener('change',()=>{pause();fraction=0;cursor();button()});
+  compare(0);
+  new ResizeObserver(draw).observe(map);
 })();
 </script>
 @@footer@@
-</body>
-</html>
+</body></html>

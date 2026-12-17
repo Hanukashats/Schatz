@@ -1,4 +1,5 @@
 """Offline visual explainer. JSON on stdin, standalone HTML on stdout."""
+import hashlib
 import json
 import math
 import sys
@@ -163,7 +164,139 @@ def decorate(d, page):
 SPECIAL = {'finance': 'finance', 'volume': 'dimensions', 'network': 'nodes', 'geo': 'points'}
 
 
-def fallback(data, model):
+RADIUS_KM = 6371.0088
+ATLAS_SHA = "4963ff270f5866200c6506e51fb736c115e6b5f3f666858ce10fa611c51a8aea"
+
+
+def arc(a, b):
+    """Haversine on the mean sphere, independent of the drawing projection."""
+    lat1, lat2 = math.radians(a[1]), math.radians(b[1])
+    dl = math.radians(b[2] - a[2])
+    h = (math.sin((lat2-lat1)/2)**2 + math.cos(lat1) *
+         math.cos(lat2) * math.sin(dl/2)**2)
+    return 2 * RADIUS_KM * math.asin(math.sqrt(min(1, max(h, 0))))
+
+
+def itinerary(points) -> dict:
+    legs = [0.0] + [arc(a, b) for a, b in zip(points, points[1:])]
+    total = math.fsum(legs)
+    options = []
+    for i in range(1, len(points)-1):
+        via = legs[i] + legs[i+1]
+        direct = arc(points[i-1], points[i+1])
+        gain = max(0., via-direct)
+        if gain < 1e-8:
+            gain = 0.
+        options.append(dict(index=i, via=via, direct=direct, gain=gain,
+                            total=max(0., total-gain)))
+    return dict(total=total, legs=legs, options=options)
+
+
+def map_frame(points) -> dict:
+    # Cut the sphere in the largest gap, not necessarily at Greenwich or 180°.
+    lons = sorted(x[2] % 360 for x in points)
+    gaps = list(zip(lons, lons[1:] + [lons[0]+360]))
+    left, right = max(gaps, key=lambda gap: gap[1]-gap[0])
+    lon = (right + left + 360) / 2 % 360
+    if lon >= 180:
+        lon -= 360
+    north = max(x[1] for x in points)
+    south = min(x[1] for x in points)
+    lat = (north + south)/2
+    k = max(.08, math.cos(math.radians(lat)))
+    # A regional, not a street map. Keep axes isotropic at the central latitude.
+    span = max((360-(right-left))*k, north-south, .55)
+    unit = 1000 / span
+    coords = [[((p[2]-lon+180) % 360-180)*unit*k, (lat-p[1])*unit] for p in points]
+    return dict(x=lon, y=lat, sx=unit*k, sy=unit, xy=coords,
+                half=math.radians(span/2)*RADIUS_KM*1000, edge=180*unit*k)
+
+
+def clip_ring(ring, bounds):
+    """Sutherland–Hodgman: never join unrelated river segments as polygons."""
+    for axis, sign, bound in bounds:
+        if not ring:
+            break
+        result = []
+        prev = ring[-1]
+        inside = sign*(prev[axis]-bound) <= 0
+        for pt in ring:
+            ok = sign*(pt[axis]-bound) <= 0
+            if ok != inside:
+                t = (bound-prev[axis])/(pt[axis]-prev[axis])
+                result.append(tuple(a+t*(b-a) for a, b in zip(prev, pt)))
+            if ok:
+                result.append(pt)
+            inside, prev = ok, pt
+        ring = result
+    return ring
+
+
+def clip_line(line, bounds):
+    chain = []
+    for a, b in zip(line, line[1:]):
+        for axis, sign, bound in bounds:
+            first = sign*(a[axis]-bound) > 0
+            last = sign*(b[axis]-bound) > 0
+            if first and last:
+                break
+            if first or last:
+                t = (bound-a[axis])/(b[axis]-a[axis])
+                hit = tuple(x+t*(y-x) for x, y in zip(a, b))
+                if first:
+                    a = hit
+                else:
+                    b = hit
+        else:
+            if not chain or chain[-1] != a:
+                if chain:
+                    yield chain
+                chain = [a]
+            chain.append(b)
+    if chain:
+        yield chain
+
+
+def map_paths(frame):
+    """Embed just the regional contours as numeric SVG path commands."""
+    path = Path(__file__).resolve().parents[1] / 'assets' / 'atlas.json'
+    try:
+        # A Windows checkout may convert the terminal LF to CRLF.
+        raw = path.read_bytes().replace(b'\r\n', b'\n')
+    except OSError as err:
+        raise ValueError('Нужен файл assets/atlas.json из комплекта навыка') from err
+    if hashlib.sha256(raw).hexdigest() != ATLAS_SHA:
+        raise ValueError('Повреждён слой карты assets/atlas.json')
+    x, y, sx, sy = (frame[k] for k in ('x', 'y', 'sx', 'sy'))
+    dx, dy = min(180, 1650/sx), 1450/sy
+    west, east = x-dx, x+dx
+    south, north = y-dy, y+dy
+    bounds = [(0,-1,west), (0,1,east), (1,-1,south), (1,1,north)]
+    layers = {}
+    for name, lines in json.loads(raw).items():
+        commands = []
+        closed = name != 'rivers'
+        for x0, y0, x1, y1, coords in lines:
+            if y1 < south*10000 or y0 > north*10000:
+                continue
+            for shift in (-360, 0, 360):
+                if x1 < (west-shift)*10000 or x0 > (east-shift)*10000:
+                    continue
+                line = [(a/10000+shift, b/10000) for a, b in coords]
+                sections = [clip_ring(line, bounds)] if closed else clip_line(line, bounds)
+                for section in sections:
+                    pts = []
+                    for a, b in section:
+                        point = (round((a-x)*sx), round((y-b)*sy))
+                        if not pts or point != pts[-1]:
+                            pts.append(point)
+                    if len(pts) >= (3 if closed else 2):
+                        commands.append('M' + ' '.join(f'{a},{b}' for a, b in pts) + ('Z' if closed else ''))
+        layers[name] = ''.join(commands)
+    return layers
+
+
+def fallback(data, model, route=None):
     """Встроенный ответ на том же входе для читателя без JavaScript."""
     arr = data[SPECIAL[model]]
     if model == 'volume':
@@ -175,13 +308,13 @@ def fallback(data, model):
         answer = (f'За месяц: ({price} − {cost}) × {sales} − {rent} = '
                   f'{(price-cost)*sales-rent} ₽.')
     else:
-        total = 0
-        for (_, y1, x1, _), (_, y2, x2, _) in zip(arr, arr[1:]):
-            dy, dx = math.radians(y2-y1), math.radians(x2-x1)
-            h = (math.sin(dy/2)**2 + math.cos(math.radians(y1)) *
-                 math.cos(math.radians(y2)) * math.sin(dx/2)**2)
-            total += 12742.0176 * math.asin(math.sqrt(min(1, h)))
-        answer = ' → '.join(pt[0] for pt in arr) + f' · {total:.1f} км по дугам сферы.'
+        route = route or itinerary(arr)
+        def km(v):
+            return f'{v:.1f}'.replace('.', ',') + ' км'
+        answer = ' → '.join(pt[0] for pt in arr) + ' · ' + km(route['total']) + ' по сфере.'
+        for opt in route['options']:
+            name = arr[opt['index']][0]
+            answer += f" Без точки «{name}»: {km(opt['total'])} (разница {km(opt['gain'])})."
     return ('<noscript><style>main{display:none}article{margin:auto;max-width:70ch;'
             'padding:20px;overflow-wrap:anywhere}</style><article><h1>' + text(data['result']) +
             '</h1><p>' + text(data['source']) + '</p><b>' + escape(answer) + '</b><p>' +
@@ -205,7 +338,10 @@ def special(d, model):
     elif model == 'geo':
         if not 2 <= len(arr) <= 12:
             raise ValueError('Expected 2–12 points')
-        for name, lat, lon, note in arr:
+        for row in arr:
+            if not isinstance(row, list) or len(row) != 4:
+                raise ValueError('Точка: название, широта, долгота, пояснение')
+            name, lat, lon, note = row
             text(name); text(note)
             if any(type(x) not in (int,float) or not abs(x) <= bound for x,bound in ((lat,90),(lon,180))):
                 raise ValueError('Invalid coordinates')
@@ -223,9 +359,17 @@ def special(d, model):
         data['edges'] = edges
     data[key] = arr
     template = (Path(__file__).resolve().parents[1]/'assets'/(model+'.html')).read_text(encoding='utf-8')
-    page = template.replace('@@footer@@', CREDIT if d.get('brand', True) else '')
-    page = page.replace('@@payload@@', escape(json.dumps(data, ensure_ascii=False)))
-    return page.replace('<main', fallback(data, model) + '<main', 1)
+    fields = {'footer': CREDIT if d.get('brand', True) else '',
+              'payload': escape(json.dumps(data, ensure_ascii=False))}
+    route = None
+    if model == 'geo':
+        route = itinerary(arr)
+        frame = map_frame(arr)
+        fields.update(map_paths(frame))
+        fields['chart'] = escape(json.dumps({**route, **frame}, separators=(',', ':')))
+        fields['title'] = text(d['result'])
+    page = re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
+    return page.replace('<main', fallback(data, model, route) + '<main', 1)
 
 
 def story(d):

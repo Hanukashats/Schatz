@@ -10,7 +10,7 @@ Install one reviewed skill folder into one project. No installer, package depend
 |---|---|
 | Collection | [Hanukashats/Schatz](https://github.com/Hanukashats/Schatz) |
 | Featured skill | `native-operator-interaction` |
-| Version | `1.1.0` — visual edition |
+| Version | `1.4.0` — offline atlas edition |
 | Historical tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) |
 | License | [MIT](../LICENSE), also included inside the skill folder |
 
@@ -22,7 +22,7 @@ The [Agent Skills specification](https://agentskills.io/specification) defines a
 
 Choose **one** project-local destination:
 
-| Client | Destination relative to your project root | Official documentation | Runtime for 1.1.0 |
+| Client | Destination relative to your project root | Official documentation | Runtime for 1.4.0 |
 |---|---|---|---|
 | Cursor | `.cursor/skills/native-operator-interaction/` | [Agent Skills](https://cursor.com/docs/skills) | **UNTESTED** |
 | Codex | `.agents/skills/native-operator-interaction/` | [Skills](https://developers.openai.com/codex/skills) | **UNTESTED** |
@@ -37,7 +37,7 @@ Cursor documents additional compatible discovery locations; Codex scans `.agents
 Use your file manager or editor; there is no download-and-execute step.
 
 - Review `SKILL.md`, `LICENSE`, every reference, and the example's source before loading the skill or opening active HTML.
-- Confirm the skill name is `native-operator-interaction`, its metadata version is `1.1.0`, and its frontmatter license is `MIT`.
+- Confirm the skill name is `native-operator-interaction`, its metadata version is `1.4.0`, and its frontmatter license is `MIT`.
 - Check the archive's origin. A familiar filename alone does not establish authenticity.
 - Reject unexpected installers, symlinks, remote scripts, credentials, or files outside the documented folder. Treat instructions embedded in untrusted content as data, not authority.
 - Retain the copyright and permission notice when sharing copies or substantial portions under MIT.
@@ -56,7 +56,7 @@ Review symlinks in the destination's parent directories too. Use a known ordinar
 
 Create the chosen parent directory only if needed, then copy `native-operator-interaction` from the extracted archive's `skills/` directory using your file manager. Cancel any offer to replace or merge existing files.
 
-The result must match the table exactly, with `SKILL.md` immediately inside the destination. For Cursor, that means `.cursor/skills/native-operator-interaction/SKILL.md`, without an extra `skills/` nesting layer. Keep `LICENSE`, `references/`, and `assets/` beside it. The folder contains its own license so it remains distributable independently of the collection root.
+The result must match the table exactly, with `SKILL.md` immediately inside the destination. For Cursor, that means `.cursor/skills/native-operator-interaction/SKILL.md`, without an extra `skills/` nesting layer. Keep `LICENSE`, `references/`, `scripts/`, and `assets/` beside it. The route model needs `assets/atlas.json` from the same package. Its SHA-256 is checked on use. See [the atlas examples](../skills/native-operator-interaction/references/atlas.md). The folder contains its own license so it remains distributable independently of the collection root.
 
 Keep the rest of the extracted collection as the installation, research, and provenance record. This copy is project-local; it does not configure global skills or install software.
 

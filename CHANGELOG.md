@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — Offline Atlas (local build)
+
+- Regional Natural Earth coastlines, lakes and rivers; render the existing `points` input without external tile requests.
+- Pause and resume the journey; compare the original length with one intermediate stop omitted. Includes text results without JavaScript.
+- The 1.2 story and 1.3 multi-cycle queue models are included. See [examples and limitations](skills/native-operator-interaction/references/atlas.md).
+
 ## 0.2.0 — Initial experimental public release
 
 Prepared 2026-11-14. Intended tag: [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatztruhe/releases/tag/native-operator-interaction-v0.2.0). This entry describes release contents; publication availability must be checked separately. No prior public release history is claimed.
