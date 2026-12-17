@@ -256,7 +256,34 @@ def story(d):
     return re.sub(r'@@(\w+)@@', lambda m: values[m[1]], template)
 
 
+def backlog(arrivals, capacity):
+    left, result = 0, []
+    for incoming in arrivals:
+        left = max(0, left + incoming - capacity)
+        result.append(left)
+    return result
+
+
+def cycles(d):
+    keys = set('model title arrivals base trial unit step source'.split())
+    if set(d)-{'brand'} != keys or type(d.get('brand', True)) is not bool:
+        raise ValueError('Неверные поля циклов')
+    a, b, c = d['arrivals'], d['base'], d['trial']
+    if not isinstance(a, list) or not 2 <= len(a) <= 24 or any(
+            type(x) is not int or not 0 <= x <= 1000 for x in [*a,b,c]):
+        raise ValueError('2–24 шага; целые значения 0–1000')
+    values = {k:text(d[k]) for k in ('title','step','source','unit')}
+    values.update(data=json.dumps([a,b,c]), base=str(b), trial=str(c),
+                  credit=CREDIT if d.get('brand', True) else '',
+                  rows=''.join(f'<tr><th>{i}</th><td>{v}</td><td>{x}</td><td>{y}</td></tr>'
+                               for i,(v,x,y) in enumerate(zip(a,backlog(a,b),backlog(a,c)),1)))
+    template = (Path(__file__).resolve().parents[1]/'assets/cycles.html').read_text(encoding='utf-8')
+    return re.sub(r'@@(\w+)@@', lambda m: values[m[1]], template)
+
+
 def render(d):
+    if isinstance(d, dict) and d.get('model') == 'cycles':
+        return cycles(d)
     if isinstance(d, dict) and (d.get('model') == 'story' or 'chapters' in d):
         return story(d)
     if not isinstance(d, dict):

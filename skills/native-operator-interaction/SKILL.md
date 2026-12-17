@@ -3,7 +3,7 @@ name: native-operator-interaction
 description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Native Operator Interaction
@@ -86,3 +86,9 @@ Version 1.1.0 is a visual update in the Schatz collection. Runtime compatibility
 
 ## История с прогнозом — story
 Для одной партии одинаковых объектов и одного цикла с ограниченной вместимостью выбери story. Не моделируй этим непрерывный поток. Глава 1 спрашивает именно об остатке, 2 объясняет перенос, 3 предлагает найти границу. Пример и ограничения: [Сцены](references/scenes.md).
+
+## Многократная очередь — cycles
+Для 2–24 шагов с поступлением перед обслуживанием. Старт пустой. Вход и обе постоянные вместимости — целые 0–1000. Не заменяй наблюдения средними. Минимум для пустой очереди в конце не гарантирует отсутствия ожидания в пути.
+```json
+{"model": "cycles", "title": "Когда опустеет причал?", "arrivals": [12, 10, 14, 4, 3, 5], "base": 8, "trial": 10, "unit": "машин", "step": "Рейс", "source": "Учебный пример. Машины подъезжают перед отправлением. Одно место на машину.", "brand": false}
+```

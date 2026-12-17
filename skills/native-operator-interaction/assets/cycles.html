@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>@@title@@</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f1e4;color:#123440;font:17px/1.45 system-ui;margin:4vh auto;padding:0 4%;max-width:1070px;overflow-wrap:anywhere}h1{font:normal clamp(38px,6vw,76px)/1 Georgia;margin:.25em 0;letter-spacing:-.04em}small{font:bold 13px monospace;letter-spacing:.11em}main{display:grid;grid-template-columns:1.55fr 1fr;gap:4%;align-items:center;margin:26px 0}figure{background:radial-gradient(ellipse at 70% 0,#23535b,#0d2636);color:white;margin:0;padding:5%;border-radius:24px;min-width:0}svg{display:block;width:100%;margin:12px auto}nav,header,label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}b,output{font-variant-numeric:tabular-nums}strong{font-size:30px}#one{color:#ffbf88}#two{color:#83f5d6}button{border:none;background:#d6e5db;border-radius:32px;color:#0c3341;min-height:44px;padding:8px 14px;font:bold 15px system-ui;cursor:pointer}#play{background:#ffbf88}input{width:100%;accent-color:#147469;height:44px;margin:0}figure input{accent-color:#92efda}aside{min-width:0}#note{border-left:4px solid #197568;padding-left:14px}table{width:100%;text-align:center;border-collapse:collapse;font-size:15px}td,th{padding:7px 2px;border-bottom:1px solid #bacac8}tr.active{background:#c4ecdc}details,footer{margin:18px 0}summary{cursor:pointer}footer{display:flex;flex-wrap:wrap;gap:12px}a{color:inherit}@media(max-width:740px){main{display:block}aside{margin-top:20px}body{font-size:16px;margin:15px auto}nav button{padding:6px 9px}figure{padding:14px}}@media(prefers-reduced-motion:no-preference){circle,rect{transition:all .35s ease}}@media print{input,nav,button{display:none}figure{print-color-adjust:exact}}
+</style><body><small>ДВА СЦЕНАРИЯ　/　ОДИН ПОТОК</small><h1>@@title@@</h1>Сравните очередь после каждого шага. Меняйте вместимость Б — входящий поток останется прежним.
+<main><figure><header><span>А · @@base@@ → <strong id=one></strong></span><span>Б · <b id=cap>@@trial@@</b> → <strong id=two></strong></span></header>
+<svg viewBox="0 0 360 200" aria-hidden=true><g id=grid></g><path id=a fill=none stroke="#ffbf88" stroke-width=4/><path id=b fill=none stroke="#83f5d6" stroke-width=3 stroke-dasharray="6 4"/><rect id=cursor y=16 width=14 height=160 fill="white" opacity=".14"/><circle id=da r=7 fill="#ffbf88"/><circle id=db r=4 fill="#83f5d6"/></svg>
+А — сплошная, Б — пунктир. Очередь: @@unit@@.
+<input type=range id=time min=1 aria-label="Шаг"><nav><button id=play>Пуск</button><b>@@step@@ <span id=num></span></b><button id=reset>Сброс</button></nav></figure>
+<aside><label for=trial>Вместимость Б <strong id=value>@@trial@@</strong></label><input id=trial type=range min=0><p id=calc aria-live=polite></p><p id=note></p><button id=best>Убрать очередь к концу</button></aside></main>
+<details open><summary>По шагам: поступило и осталось</summary><table><thead><tr><th>№</th><th>Вход</th><th>А</th><th>Б</th></tr></thead><tbody>@@rows@@</tbody></table></details><p>@@source@@</p>На старте очередь пуста. Неиспользованную вместимость нельзя перенести на следующий шаг.@@credit@@
+<script>
+const [arr,base,initial]=@@data@@, $=id=>document.getElementById(id),n=arr.length;
+function run(c){let q=0;return arr.map(v=>q=Math.max(0,q+v-c))}
+const first=run(base), upper=Math.max(...arr,base,initial,1);
+let min=0,timer;while(run(min)[n-1])min++;
+$('trial').max=upper;$('time').max=n;
+function draw(){
+ const c=+$('trial').value,i=+$('time').value-1,second=run(c),peak=Math.max(...first,...second,1);
+ const x=j=>49+j*294/(n-1),y=v=>176-160*v/peak;
+ $('grid').innerHTML=[0,peak].map(v=>`<path d="M49 ${y(v)}H344" stroke="#ffffff55"/><text x="43" y="${y(v)+4}" fill="white" font-size="12" text-anchor="end">${v}</text>`).join('')+arr.map((_,j)=>j%Math.ceil(n/8)===0?`<text x="${x(j)}" y="193" text-anchor="middle" fill="white" font-size="12">${j+1}</text>`:'').join('');
+ for(const [id,series] of [['a',first],['b',second]]){
+  $(id).setAttribute('d','M'+series.map((v,j)=>`${x(j)} ${y(v)}`).join('L'));
+  $('d'+id).setAttribute('cx',x(i));$('d'+id).setAttribute('cy',y(series[i]));
+ }
+ $('cursor').setAttribute('x',x(i)-7);$('one').textContent=first[i];$('two').textContent=second[i];$('num').textContent=`${i+1} / ${n}`;
+ $('cap').textContent=$('value').textContent=c;
+ const prev=second[i-1]||0,used=prev+arr[i]-second[i];
+ $('calc').textContent=`Б: было ${prev}, поступило ${arr[i]}, обслужено ${used}. Осталось ${second[i]}.`;
+ $('note').textContent=`К концу: А — ${first[n-1]}, Б — ${second[n-1]}. Пик очереди: А — ${Math.max(...first)}, Б — ${Math.max(...second)}. Минимальная постоянная вместимость для нуля в конце — ${min}.`;
+ document.querySelectorAll('tbody tr').forEach((r,j)=>{r.cells[3].textContent=second[j];r.classList.toggle('active',i===j)});
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Пуск'}
+function reset(){stop();$('trial').value=initial;$('time').value=1;draw()}
+$('play').onclick=()=>{if(timer)return stop();if(+$('time').value===n)$('time').value=1;draw();$('play').textContent='Пауза';timer=setInterval(()=>{$('time').stepUp();draw();if(+$('time').value===n)stop()},1100)};
+$('time').oninput=$('trial').oninput=()=>{stop();draw()};$('reset').onclick=reset;
+$('best').onclick=()=>{stop();$('trial').value=min;$('time').value=n;draw()};reset();
+</script></body></html>

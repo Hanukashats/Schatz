@@ -34,7 +34,7 @@ class PackageChecks(unittest.TestCase):
         self.assertIn('name: native-operator-interaction', frontmatter)
         self.assertIn('description:', frontmatter)
         self.assertIn('license: MIT', frontmatter)
-        self.assertIn('version: "1.2.0"', frontmatter)
+        self.assertIn('version: "1.3.0"', frontmatter)
         self.assertNotIn('candidate', frontmatter)
         self.assertLess(len(text.splitlines()), 500)
 
