@@ -3,12 +3,18 @@ name: native-operator-interaction
 description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Native Operator Interaction
 
 Help the reader understand what is happening, why it matters and what they can do next. Optimize for accurate understanding and appropriate human control, not the appearance of certainty. Follow the current user's language and the host's instructions.
+
+## Reader choice · a puzzle is optional
+
+- For a lesson, try a surprising but answerable question, reveal what actually happened to the **same objects**, name the rule, then offer a second move and a new context. For decisions and safety information give the result and risk immediately. Never gate answers on guessing.
+- Use [the beacon](references/beacon.md) for a fictional demonstration of missed positives versus false alarms, not for arbitrary user data. Let readers choose the explanation. Do not infer age or competence. Map the roles and say where the analogy breaks. Keep one calculation across levels; change numbers explicitly for a new example.
+- In a custom [linked calculation](references/linked.md), optional `bridges` supply up to five perspectives. A useful motion shows a change in membership, a cause or a trade-off. Provide a motion-free path, no autoplay and no telemetry. Technical checks cannot establish learning or engagement.
 
 ## Studio · live models first
 
@@ -88,7 +94,7 @@ For progress updates, report only a meaningful change, its evidence and the next
 
 ## Release and license
 
-Version 2.0.0 includes step-by-step linked calculations, regional comparisons, local mesh inspection, [offline failover diagrams](references/relay.md) and a [local route atlas](references/atlas.md) with public-domain map data. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+Version 2.1.0 includes step-by-step linked calculations, regional comparisons, local mesh inspection, [offline failover diagrams](references/relay.md) and a [local route atlas](references/atlas.md) with public-domain map data. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
 
 ## История с прогнозом — story
 Для одной партии одинаковых объектов и одного цикла с ограниченной вместимостью выбери story. Не моделируй этим непрерывный поток. Глава 1 спрашивает именно об остатке, 2 объясняет перенос, 3 предлагает найти границу. Пример и ограничения: [Сцены](references/scenes.md).

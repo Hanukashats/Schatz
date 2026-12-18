@@ -41,8 +41,9 @@ class Studio20(unittest.TestCase):
         keys = re.findall(r'<button data-open="([a-z]+)"', gallery)
         embedded = re.findall(r'<template id="src-([a-z]+)">(.*?)</template>', gallery, re.S)
         self.assertEqual(keys, [k for k,_ in embedded])
-        self.assertEqual(len(set(keys)), 8)
-        self.assertEqual(len(keys), 8)
+        self.assertEqual(len(set(keys)), 9)
+        self.assertEqual(len(keys), 9)
+        self.assertIn('beacon', keys)
         self.assertNotIn('allow-same-origin', gallery)
         for key, source in embedded:
             spec = example(key) if key in ('quality','linked') else {'model':key}

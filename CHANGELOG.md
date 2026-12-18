@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — Night watch
+
+- Nine offline experiences. Take the same question from a lighthouse to an inspection camera, switch between five explanations and test a new case. Predictions are optional.
+- Add bounded, labeled `bridges` to linked lessons without changing their calculations. Select the tempo, pause or turn off motion.
+- Compare two message contents at fixed attention weights and mix unequal groups in labeled glasses. No telemetry or automatic playback.
+- [Evidence and limits](docs/RESEARCH.md) distinguish curiosity, later interest and knowledge transfer.
+
 ## 2.0.0 — Offline studio
 
 - Eight linked lessons, including a new camera inspection case with different denominators. Trace changed inputs, inspect the math and test both decision boundaries. Invalid states no longer show an earlier result or save as valid.

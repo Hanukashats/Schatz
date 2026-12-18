@@ -2,6 +2,21 @@
 
 [Overview](../README.md) · [Provenance and licensing](PROVENANCE.md) · [Installation](INSTALL.md)
 
+## Studio 2.1 · questions before and after the answer
+
+Targeted update, 2026-12-18. The primary papers below were checked at abstract level via Europe PMC. They inform design choices, not a claim that this product raises engagement. See [the applied patterns](../skills/native-operator-interaction/references/beacon.md).
+
+- **Before vs after.** [Fandakova & Gruber](https://doi.org/10.1111/desc.13005) distinguish curiosity before trivia answers from subsequent interest. The association of post-answer interest with memory differed between children and adolescents. [Gruber, Gelman & Ranganath](https://doi.org/10.1016/j.neuron.2014.08.060) studied curiosity and memory under controlled conditions. Design choice: one answerable puzzle, an immediate opt-out, then an optional second move. These studies did not evaluate a lighthouse exercise or recommend a dwell-time target.
+- **What carries over?** [Gentner, Anggoro & Klibanoff](https://doi.org/10.1111/j.1467-8624.2011.01599.x) examined comparison and relational language in young children learning relational categories. We align boats with actual defects and signals with alerts, then explicitly change the counts. A boat is not a defect; the common relation is membership in a set. No age band is assigned to an interface.
+- **Try without the picture.** [Roediger & Karpicke](https://doi.org/10.1111/j.1467-9280.2006.01693.x) compared testing and restudy of prose. The relative outcome depended on the delay. We offer a different case after the reveal. An immediate multiple-choice item is not their experiment and cannot show delayed retention.
+- **Show the change, not decoration.** Use the same objects as the reader moves from all boats to all signals. A static view must communicate the same grouping. The pace heuristic is adjustable, not a reading-speed diagnosis. See [W3C guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) and the original review below.
+
+### Proposed evaluation, not yet run
+
+With consent, assign a direct explanation or the optional puzzle with the same facts, controls and time budget. Before revealing the answer, ask how much the reader wants to know; after it, ask separately whether the explanation was interesting. Primary outcome: on an unseen task, name the correct denominator **and** justify the choice without prompting. Include one counterexample with repeated alerts. Record voluntary second moves, time and abandonment separately; check delayed recall on a different case. Match task difficulty and account for prior familiarity. Do not infer age, collect covert telemetry or count clicks as comprehension. Work with minors needs appropriate consent and safeguards. No participant outcomes are claimed.
+
+## Original review
+
 Research snapshot: **2026-11-14**. This summary preserves the findings and limitations recorded in two preparatory source reviews and a reading of official skill-format/client documentation. Release packaging did not repeat the external retrievals. This is not a systematic literature review, a product benchmark, or a completed user study. Reading depth differed by source.
 
 ## Working design, not proven superiority

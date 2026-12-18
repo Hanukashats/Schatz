@@ -1,4 +1,17 @@
-# Verification scope — Studio 2.0.0
+# Verification scope — Studio 2.1.0
+
+Run `python3 -B -m unittest discover -s tests` from the collection root (Python 3.10+, Node.js, Pillow and DejaVu Sans for the complete run). The release run passed 76 tests. Build the [gallery](gallery.py) with `python3 -IB docs/gallery.py > gallery.html`.
+
+Offline Chromium 154: 587 assertions across 13 documents, including nine gallery experiences, separate fallback and custom inputs, reflow at 320–1280 CSS pixels, keyboard interactions, reduced motion, print generation and a no-script text check. No unexpected web requests or browser errors were observed. 150 beacon combinations are **inside** these counts, not additional tests. This was not a physical-device, screen-reader or human learning study.
+
+Reproduce the distinctive checks:
+
+1. On the [night watch](../skills/native-operator-interaction/references/beacon.md), reveal the harbour and switch between boats and signals. Compare 4/5 with 4/8; remove two false alarms. Now compare 4/5 with 4/6. Switch levels without changing those counts and try the other task. The expert level opens directly. For the six-call limit, exactly two states pass: five true alerts with zero or one false one.
+2. Compare the envelopes: both weights round to 77.0% but the leading word changes. In the mixture experiment 4.60% vs 8.40% becomes 7% vs 6% after equalising the mix. Reset both lessons.
+3. Switch perspectives on a linked calculation without changing the result. Change the playback speed, pause, step and disable motion. Switch the system motion preference in both directions. No animation should be required for access to a value.
+4. Open all nine experiences. Use the direct link from night watch to camera inspection, then return to the catalogue. Test the inspection example below.
+
+## Earlier verification — Studio 2.0.0
 
 The following checks refer to the local build, not a production deployment or a human learning study.
 

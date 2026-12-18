@@ -11,7 +11,7 @@
 #switchCase{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;width:100%;padding:11px 14px;gap:4px 10px;background:#1a5050;border:1px solid #82b8ab;color:#fff4d8}#switchCase:hover{background:#236261}#switchCase span:last-child{grid-column:1/-1;color:#c1efe2;font-size:15px}#switchCase span:first-child{font-weight:bold}
 #director :focus-visible{outline:3px solid var(--green);outline-offset:3px}
 .scene{display:grid;grid-template-columns:1fr 1.1fr;background:#102d38;border-radius:16px;align-items:center;padding:0 10px;gap:8px;margin:14px 0}.scene #screen{margin:0}.scene #stage{overflow:hidden}@media(max-width:820px){.scene{display:block;padding:4px}.scene #stage{max-height:150px;margin:6px auto 0}.scene #screen{padding:12px}}
-#director [hidden]{display:none}#director{overflow-wrap:anywhere}
+#timing{margin:12px 0}.still *{animation:none!important;transition:none!important}#mapping{border-left:4px solid var(--green);padding-left:12px}#director [hidden]{display:none}#director{overflow-wrap:anywhere}
 #screen .meter{height:12px;position:relative;background:#34515b;margin:4px 0 10px;padding:0;border:none}
 .meter i,.meter em{position:absolute;height:100%;background:#ffda90}.meter em{width:2px;background:white}
 .meter i{animation:grow .6s ease-out}@keyframes grow{from{transform:scaleX(0)}}
@@ -25,7 +25,7 @@
 <div class="tools"><label>Объяснить для <select id="mode"><option value="reader">новичка</option><option value="manager">руководителя</option><option value="engineer">инженера</option><option value="student">ученика</option></select></label><div class="switch"><button id="theme" aria-pressed="false">Тёмная тема</button><button id="reset">Сбросить</button></div></div>
 <div class="banner"><div><div class="tag">СВЯЗАННЫЙ ЭКСПЕРИМЕНТ</div><h1>@@title@@</h1><p>@@question@@</p><small>@@source@@</small></div><div id="score" aria-live="polite"><div class="tag" id="scene"></div><b id="result"></b><div id="delta"></div><div id="fractions" hidden></div><small id="target"></small><small id="guard"></small><p id="ruling"></p><button id="switchCase" hidden></button></div></div>
 <main><nav id="chapters" aria-label="Шаги разбора"><button data-to="intro">1 · Гипотеза</button><button data-to="experiment">2 · Условия</button><button data-to="director">3 · По шагам</button><button data-to="engine">4 · Механизм</button><button data-to="compare">5 · Решение</button></nav>
-<section id="intro" tabindex="-1"><h2>Как это устроено</h2><p>@@analogy@@</p><p id="guess" hidden>Что произойдёт с главным показателем в первом сценарии по сравнению с базой? Выберите прогноз.</p><div id="answers" class="switch" hidden><button>Вырастет</button><button>Уменьшится</button><button>Не изменится</button></div><div id="feedback" role="status"></div><small>Границы модели: @@limit@@</small></section>
+<section id="intro" tabindex="-1"><h2>Как это устроено</h2><label id="lensBox" hidden>Объяснение <select id="lens"></select></label><p id="analogy">@@analogy@@</p><p id="mapping" hidden></p><p id="caveat" class="bad" hidden></p><p id="guess" hidden>Что произойдёт с главным показателем в первом сценарии по сравнению с базой? Выберите прогноз.</p><div id="answers" class="switch" hidden><button>Вырастет</button><button>Уменьшится</button><button>Не изменится</button></div><div id="feedback" role="status"></div><small>Границы модели: @@limit@@</small></section>
 <div id="warn" class="bad" role="alert"></div>
 <section id="director" tabindex="-1">
 <div class="tag">ПО ШАГАМ · ОТ УСЛОВИЯ К РЕШЕНИЮ</div>
@@ -33,6 +33,7 @@
 <div class="switch"><label>Проследить <select id="track"></select></label><button id="demo">Первый сценарий</button></div>
 <div class="scene"><svg id="stage" viewBox="0 0 320 116" aria-hidden="true"><defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#ffda90"/></marker></defs><g id="camera"></g></svg>
 <div id="screen" role="status" aria-atomic="true"></div></div>
+<div class="switch" id="timing"><label>Темп разбора <select id="tempo"><option value="read">На чтение</option><option value="quick">Быстро</option><option value="slow">С паузами</option></select></label><button id="motion" aria-pressed="false">Без движения</button></div>
 <button id="voice" disabled>Озвучить шаг</button> <small id="audioNote" role="status"></small>
 <input id="scrub" type="range" min="0" aria-label="Шаг расчёта">
 <div class="switch"><button id="prev">Назад</button><button id="play">Пуск</button><button id="next">Далее</button></div>
@@ -120,6 +121,21 @@ $('mode').onchange=mode;$('theme').onclick=()=>$('theme').setAttribute('aria-pre
 for(const b of $('chapters').children)b.onclick=()=>$(b.dataset.to).focus();
 $('save').onclick=()=>{$('snapshot').value=JSON.stringify([sign,controls.map(([k])=>current[k])]);$('snapshot').select();$('message').textContent='Строка готова к копированию.'};
 $('restore').onclick=()=>{try{const data=JSON.parse($('snapshot').value);if(!Array.isArray(data)||data.length!==2||data[0]!==sign||!Array.isArray(data[1])||data[1].length!==controls.length)throw Error();const values={};controls.forEach(([k,n,u,min,max],i)=>{const v=data[1][i];if(!Number.isInteger(v)||v<min||v>max)throw Error();values[k]=v});const s=calculate(values);if(!s||sites&&sites.some(r=>s[r[3]]<0))throw Error();load(values);$('message').textContent='Восстановлено.'}catch{$('message').textContent='Строка не подходит этой модели. Условия не изменены.'}};
+const lensNames={tale:'Через сказку',explore:'Через опыт',daily:'Из жизни',work:'Для решения',lab:'Технически'};
+const bridges=spec.bridges||{};
+if(Object.keys(bridges).length){
+ $('lensBox').hidden=false;make($('lens'),'option','Коротко').value='';
+ for(const [id,title] of Object.entries(lensNames))if(Object.hasOwn(bridges,id))make($('lens'),'option',title).value=id;
+ $('lens').onchange=()=>{
+  const row=bridges[$('lens').value];$('analogy').textContent=row?row[0]:spec.analogy;
+  $('mapping').hidden=$('caveat').hidden=!row;
+  $('mapping').textContent=row?'Что чему соответствует: '+row[1]:'';
+  $('caveat').textContent=row?'Где сравнение ломается: '+row[2]:'';
+ };
+}
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let noMotion=false;
+function motionMode(){const off=noMotion||motionPreference.matches;document.body.classList.toggle('still',noMotion);$('motion').setAttribute('aria-pressed',String(off));$('motion').disabled=motionPreference.matches;$('motion').textContent=motionPreference.matches?'Без движения · система':'Без движения'}
+$('motion').onclick=()=>{noMotion=!noMotion;motionMode()};motionPreference.addEventListener('change',motionMode);motionMode();
 let film=[],timer=null,frameState;
 for(const [k] of [goal,guard])make($('track'),'option',meta.get(k)[1]).value=k;
 for(const [k,n] of controls)make($('vary'),'option',n).value=k;
@@ -141,7 +157,7 @@ $('voice').onclick=()=>{
  u.onend=u.onerror=e=>{if(utterance===u){silence();if(e.type==='error')$('audioNote').textContent='Не удалось прочитать шаг.'}};
  $('voice').textContent='Остановить речь';synth.speak(u);
 };
-function pauseFilm(){clearInterval(timer);timer=null;silence();$('play').textContent='Пуск'}
+function pauseFilm(){clearTimeout(timer);timer=null;silence();$('play').textContent='Пуск'}
 function drawGraph(){
  const g=$('camera');g.replaceChildren();
  film.forEach((k,i)=>{
@@ -201,7 +217,15 @@ $('demo').hidden=!scenarios.length;if(scenarios.length){$('demo').textContent='�
 $('track').onchange=()=>direct(frameState);$('vary').onchange=scanBand;
 $('scrub').oninput=()=>{pauseFilm();showFrame(+$('scrub').value)};
 for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{pauseFilm();showFrame(+$('scrub').value+d)};
-$('play').onclick=()=>{silence();if(timer)return pauseFilm();if($('next').disabled)showFrame(0);$('play').textContent='Пауза';timer=setInterval(()=>showFrame(+$('scrub').value+1),2600)};
+function stepDelay(){
+ const size=$('screen').innerText.trim().split(/\s+/).length;
+ // A starting pace, not an estimate of the reader's ability.
+ const beat=Math.min(12500,Math.max(3000,900+size*225));
+ return $('tempo').value==='quick'?2600:$('tempo').value==='slow'?Math.round(beat*1.65):beat;
+}
+function schedule(){timer=setTimeout(()=>{showFrame(+$('scrub').value+1);if(timer!==null)schedule()},stepDelay())}
+$('tempo').onchange=()=>{if(timer!==null){clearTimeout(timer);schedule()}};
+$('play').onclick=()=>{silence();if(timer!==null)return pauseFilm();if($('next').disabled)showFrame(0);$('play').textContent='Пауза';schedule()};
 document.addEventListener('visibilitychange',pauseFilm);$('mode').addEventListener('change',pauseFilm);
 load({});mode();
 </script></body></html>

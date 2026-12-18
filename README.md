@@ -1,16 +1,20 @@
 # Schatz
 
-**Schatz Studio 2.0 · Show what changes and why.**
+**Schatz Studio 2.1 · Show what changes and why.**
+
+Five boats, eight signals. **Could the lighthouse still miss a boat?** Predict, clear the fog and turn off two false alarms. Then try the same reasoning with an inspection camera. Choose a story, an experiment, an everyday example, a decision or a formula. The lessons are in Russian.
+
+[Download gallery](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v2.1.0/schatz-gallery-210.html) · [Try the puzzle](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v2.1.0/schatz-beacon-210.html) · [Choosing an analogy](skills/native-operator-interaction/references/beacon.md) · [Research and limits](docs/RESEARCH.md)
 
 [Build the gallery](docs/gallery.py) · [16 methods](skills/native-operator-interaction/references/methods.md) · [Linked calculations](skills/native-operator-interaction/references/linked.md) · [Regional data](skills/native-operator-interaction/references/region.md) · [3D viewer](skills/native-operator-interaction/references/shape.md) · [Video export](docs/MOVIE.md)
 
 A camera detected 95 of 100 defects, but only 95 of its 590 alerts were correct. Change the defect rate in the [inspection lesson](skills/native-operator-interaction/references/quality.md). Other lessons explore attention, misleading averages, capacity, service coverage and the cost of dropping an AI backup site.
 
-From the collection root run `python3 -IB docs/gallery.py > gallery.html`. Open the new file in a browser. All eight Russian-language lessons work offline with illustrative data. Following source links requires a connection.
+From the collection root run `python3 -IB docs/gallery.py > gallery.html`. Open the new file in a browser. All nine Russian-language lessons work offline with illustrative data. Following source links requires a connection.
 
 ![Schatz Studio](docs/preview.jpg)
 
-[Студия моделей · 2.0.0](skills/native-operator-interaction/references/studio.md)
+[Студия моделей · 2.1.0](skills/native-operator-interaction/references/studio.md)
 
 **Practical tools for AI agents. Run locally, inspect the source, keep the results.**
 
@@ -22,7 +26,7 @@ From the collection root run `python3 -IB docs/gallery.py > gallery.html`. Open 
 
 [Interactive experiment: two gardens](skills/native-operator-interaction/assets/garden.html)
 
-> **2.0.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
+> **2.1.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
 
 [Repository](https://github.com/Hanukashats/Schatz) · [Historical v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 
@@ -58,7 +62,7 @@ The file uses HTML, CSS, SVG, and a small inline script. It has no library depen
 
 ## Install one skill
 
-1. Use the supplied Studio 2.0.0 package, including scripts, references and assets. Check its version before copying.
+1. Use the supplied Studio 2.1.0 package, including scripts, references and assets. Check its version before copying.
 2. Inspect the files, including active HTML, before loading them.
 3. Copy the entire `skills/native-operator-interaction` folder—including `LICENSE`, `references/`, and `assets/`—into **one** project discovery directory below. Preserve an existing installation; cancel rather than merge or overwrite it.
 4. Confirm actual skill loading in your client, then try a harmless synthetic request.

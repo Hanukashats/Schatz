@@ -554,6 +554,9 @@ LINK_OPS = {'add': lambda a,b:a+b, 'sub':lambda a,b:a-b, 'mul':lambda a,b:a*b,
 LINK_ICONS = {'server','coin','building','target','person','flow','alert','box','truck','document','tree','chart'}
 
 
+READER_LEVELS = ('tale', 'explore', 'daily', 'work', 'lab')
+
+
 def linked_plan(d):
     """Strictly ordered dependencies. No expressions, filenames or executable input."""
     def need(cond):
@@ -570,10 +573,18 @@ def linked_plan(d):
         return a
 
     labels = 'title source limit owner period question analogy check'.split()
-    only(d, set(labels) | set('model brand controls nodes views goal guard history scenarios sites'.split()))
+    only(d, set(labels) | set('model brand controls nodes views goal guard history scenarios sites bridges'.split()))
     need(d['model'] == 'linked' and type(d.get('brand',True)) is bool)
     for key in labels:
         text(d[key])
+    if 'bridges' in d:
+        bridges = d['bridges']
+        need(isinstance(bridges, dict) and 1 <= len(bridges) <= len(READER_LEVELS))
+        for level, parts in bridges.items():
+            need(level in READER_LEVELS and isinstance(parts, list) and len(parts) == 3)
+            for part in parts:
+                text(part)
+                need(len(part) <= 360)
     controls, units, bounds = {}, {}, {}
 
     def field(k, label, unit):
@@ -781,6 +792,13 @@ def region(d):
 
 
 def render(d):
+    if isinstance(d, dict) and d.get('model') == 'beacon':
+        only(d, {'model', 'level', 'brand'})
+        level, brand = d.get('level', 'explore'), d.get('brand', True)
+        if level not in READER_LEVELS or type(brand) is not bool:
+            raise ValueError('Проверьте уровень и подпись урока')
+        page = (Path(__file__).resolve().parents[1] / 'assets/beacon.html').read_text(encoding='utf-8')
+        return page.replace('@@level@@', level).replace('@@footer@@', CREDIT if brand else '')
     if isinstance(d, dict) and d.get('model') == 'linked':
         return linked(d)
     if isinstance(d, dict) and d.get('model') == 'region':
