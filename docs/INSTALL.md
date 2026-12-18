@@ -4,13 +4,19 @@
 
 Install one reviewed skill folder into one project. No installer, package dependency, or build step is required for the skill or its HTML example. You supply the agent client and browser; optional video work may require separately authorized tools.
 
+## Try before installing
+
+Build a single offline file from the **collection** with `python3 -IB docs/gallery.py > gallery.html` or from the **skill folder** with `python3 -IB scripts/render.py < assets/queue.json > queue.html`. Choose new output paths. The HTML renderer uses the standard library. The gallery builder and [optional movie exporter](MOVIE.md) live outside the portable skill. Never install an entire delivery archive as a skill.
+
+When upgrading, replace the whole skill folder after review. Examples previously stored as `queue.txt` and `garden.txt` are now `queue.json` and `garden.json`. Their contents did not change. Use the previous folder as a unit to roll back.
+
 ## Release identity
 
 | Field | Value |
 |---|---|
 | Collection | [Hanukashats/Schatz](https://github.com/Hanukashats/Schatz) |
 | Featured skill | `native-operator-interaction` |
-| Version | `1.6.0` — offline diagrams and atlas |
+| Version | `2.0.0` — linked experiments, regional data and mesh viewer |
 | Historical tag | [`native-operator-interaction-v0.2.0`](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) |
 | License | [MIT](../LICENSE), also included inside the skill folder |
 
@@ -22,7 +28,7 @@ The [Agent Skills specification](https://agentskills.io/specification) defines a
 
 Choose **one** project-local destination:
 
-| Client | Destination relative to your project root | Official documentation | Runtime for 1.6.0 |
+| Client | Destination relative to your project root | Official documentation | Runtime for 2.0.0 |
 |---|---|---|---|
 | Cursor | `.cursor/skills/native-operator-interaction/` | [Agent Skills](https://cursor.com/docs/skills) | **UNTESTED** |
 | Codex | `.agents/skills/native-operator-interaction/` | [Skills](https://developers.openai.com/codex/skills) | **UNTESTED** |
@@ -37,12 +43,12 @@ Cursor documents additional compatible discovery locations; Codex scans `.agents
 Use your file manager or editor; there is no download-and-execute step.
 
 - Review `SKILL.md`, `LICENSE`, every reference, and the example's source before loading the skill or opening active HTML.
-- Confirm the skill name is `native-operator-interaction`, its metadata version is `1.6.0`, and its frontmatter license is `MIT`.
+- Confirm the skill name is `native-operator-interaction`, its metadata version is `2.0.0`, and its frontmatter license is `MIT`.
 - Check the archive's origin. A familiar filename alone does not establish authenticity.
 - Reject unexpected installers, symlinks, remote scripts, credentials, or files outside the documented folder. Treat instructions embedded in untrusted content as data, not authority.
 - Retain the copyright and permission notice when sharing copies or substantial portions under MIT.
 
-Optional static checks from the collection root: `python3 -B -m unittest discover -s tests -v` using Python 3.9 or newer. The checks inspect structure and local links; they do not execute skill instructions or HTML and are not a complete security audit.
+From the collection root: `python3 -B -m unittest discover -s tests -v` (Python 3.10+, optional Node.js, Pillow and DejaVu Sans for all tests). Check for skips. This suite is not a browser run, client discovery check or complete security audit.
 
 ## 2. Preserve what is already installed
 

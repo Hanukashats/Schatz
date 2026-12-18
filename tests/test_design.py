@@ -8,7 +8,7 @@ api = runpy.run_path(str(root/'scripts/render.py'))
 
 class Design(unittest.TestCase):
     def test_styles(self):
-        d = json.loads((root/'assets/queue.txt').read_text())
+        d = json.loads((root/'assets/queue.json').read_text())
         variants = [api['render'](dict(d, theme=t, brand=False)) for t in api['PALETTES']]
         self.assertEqual(len(set(variants)), 8)
         for page in variants:

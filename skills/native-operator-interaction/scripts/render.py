@@ -656,16 +656,143 @@ def linked(d):
     return re.sub(r'@@([a-z]+)@@',lambda m:fields[m[1]],template)
 
 
+def region_input(d: dict) -> dict:
+    """Only the short form selects the lesson. Never complete partial observations."""
+    if type(d.get('brand', True)) is not bool:
+        raise ValueError('region: brand должен быть логическим значением')
+    if set(d) <= {'model', 'brand'}:
+        d = dict(d, question='Куда отправить бригаду?',
+                 source='Португалия · Числа учебные. Население зон, заявки и время поездки условны.',
+                 periods=['Январь', 'Февраль', 'Март'], cities=[
+            dict(name='Порту', lat=41.15, lon=-8.61, population=60000, minutes=25, counts=[90, 132, 108]),
+            dict(name='Браганса', lat=41.81, lon=-6.76, population=10000, minutes=75, counts=[40, 35, 28]),
+            dict(name='Коимбра', lat=40.21, lon=-8.43, population=30000, minutes=35, counts=[60, 66, 72]),
+            dict(name='Лиссабон', lat=38.72, lon=-9.14, population=100000, minutes=15, counts=[120, 125, 140]),
+            dict(name='Эвора', lat=38.57, lon=-7.91, population=20000, minutes=55, counts=[50, 62, 86]),
+            dict(name='Фару', lat=37.02, lon=-7.93, population=25000, minutes=45, counts=[65, 75, 80])])
+    required = {'model', 'question', 'source', 'periods', 'cities'}
+    if not required <= set(d) <= required | {'brand', 'threshold'}:
+        raise ValueError('region: нужны question, source, periods, cities; допустимы только brand и threshold дополнительно')
+
+    def label(s, field, size):
+        if (not isinstance(s, str) or not s.strip() or len(s) > size or
+                re.search(r'[\x00-\x1f\x7f-\x9f\ud800-\udfff]', s)):
+            raise ValueError(f'region: {field} — непустой текст до {size} знаков без управляющих символов')
+        return ' '.join(s.casefold().split())
+
+    def integer(v, field, low, high):
+        if type(v) is not int or not low <= v <= high:
+            raise ValueError(f'region: {field} — целое число от {low} до {high}')
+
+    label(d['question'], 'question', 240)
+    label(d['source'], 'source', 1600)
+    threshold = d.get('threshold', 30)
+    integer(threshold, 'threshold', 0, 1440)
+    periods, cities = d['periods'], d['cities']
+    if not isinstance(periods, list) or not 2 <= len(periods) <= 24:
+        raise ValueError('region: periods — от 2 до 24 периодов')
+    if len({label(p, 'periods', 80) for p in periods}) != len(periods):
+        raise ValueError('region: названия периодов должны различаться')
+    if not isinstance(cities, list) or not 2 <= len(cities) <= 12:
+        raise ValueError('region: cities — от 2 до 12 городов')
+    names = set()
+    for i, city in enumerate(cities):
+        key = f'cities[{i}]'
+        if not isinstance(city, dict) or set(city) != {'name', 'lat', 'lon', 'population', 'minutes', 'counts'}:
+            raise ValueError(f'region: {key} — нужны только name, lat, lon, population, minutes, counts')
+        name = label(city['name'], key + '.name', 160)
+        if name in names:
+            raise ValueError(f'region: повтор названия в {key}.name')
+        names.add(name)
+        for field, bound in (('lat', 90), ('lon', 180)):
+            v = city[field]
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not -bound <= v <= bound:
+                raise ValueError(f'region: {key}.{field} — число от {-bound} до {bound}')
+        integer(city['population'], key + '.population', 1, 10**9)
+        integer(city['minutes'], key + '.minutes', 0, 1440)
+        if not isinstance(city['counts'], list) or len(city['counts']) != len(periods):
+            raise ValueError(f'region: в {key}.counts нужно одно число на каждый период')
+        for j, count in enumerate(city['counts']):
+            integer(count, f'{key}.counts[{j}]', 0, 10**6)
+    return dict(d, threshold=threshold)
+
+
+def region_markers(points):
+    """Keep the geography intact; displace only the numbered badges."""
+    # Each earlier badge rules out at most four of 49 slots (12 cities max).
+    grid = [(x, y) for x in range(-510, 511, 170) for y in range(-510, 511, 170)]
+    placed = []
+    for point in points:
+        candidates = [point] + sorted(grid, key=lambda spot: math.dist(spot, point))
+        placed.append(next(p for p in candidates if all(math.dist(p, q) >= 170 for q in placed)))
+    return placed
+
+
+def region_static(d):
+    """Explain both first-period decisions and keep every observation readable offline."""
+    from fractions import Fraction
+
+    cities, periods, threshold = d['cities'], d['periods'], d['threshold']
+
+    def rate(n, population):
+        # Half-up at six decimals, including the smallest positive rate (0.000001).
+        millionths = (2 * n * 10**9 + population) // (2 * population)
+        units, decimals = divmod(millionths, 10**6)
+        return f'{units},{decimals:06d}'.rstrip('0').rstrip(',')
+
+    def leaders(relative):
+        values = [Fraction(c['counts'][0], c['population'] if relative else 1) for c in cities]
+        peak = max(values)
+        if not peak:
+            return 'нет заявок'
+        names = [text(c['name']) for c, v in zip(cities, values) if v == peak]
+        value = rate(peak.numerator, peak.denominator) if relative else str(peak)
+        return ('поровну: ' if len(names) > 1 else '') + ', '.join(names) + ' · ' + value
+
+    far = [c for c in cities if c['minutes'] > threshold]
+    summary = (f'<p><b>{text(periods[0])} · все города.</b> Максимум по числу заявок: {leaders(False)}. '
+               f'На 1 000 жителей: {leaders(True)}.</p>'
+               f'<p>До {threshold} мин включительно: {len(cities)-len(far)} из {len(cities)}. '
+               f'Заявок за порогом: {sum(c["counts"][0] for c in far)}.</p>')
+    rows = []
+    for i, c in enumerate(cities, 1):
+        pop = c['population']
+        entries = ''.join(f'<li>{text(p)}: {n} / {rate(n, pop)}</li>'
+                          for p, n in zip(periods, c['counts']))
+        rows.append(f'<section><h3>{i} · {text(c["name"])}</h3>'
+                    f'Население: {pop} чел. · {c["minutes"]} мин · {c["lat"]}°, {c["lon"]}°'
+                    f'<ul>{entries}</ul></section>')
+    return summary, ''.join(rows)
+
+
+def region(d):
+    data = region_input(d)
+    lesson = set(d) <= {'model', 'brand'}
+    frame = map_frame([(c['name'], c['lat'], c['lon']) for c in data['cities']])
+    summary, observations = region_static(data)
+    fields = dict(map_paths(frame), positions=escape(json.dumps(frame['xy'])),
+                  markers=escape(json.dumps(region_markers(frame['xy']))),
+                  payload=escape(json.dumps(data, ensure_ascii=False, separators=(',', ':'), sort_keys=True)),
+                  question=text(data['question']), source=text(data['source']), summary=summary,
+                  low='10' if lesson else '0', step='5' if lesson else '1',
+                  observations=observations, footer=CREDIT if data.get('brand', True) else '')
+    template = (Path(__file__).resolve().parents[1] / 'assets/region.html').read_text(encoding='utf-8')
+    return re.sub(r'@@([a-z]+)@@', lambda m: fields[m[1]], template)
+
+
 def render(d):
     if isinstance(d, dict) and d.get('model') == 'linked':
         return linked(d)
-    if isinstance(d, dict) and d.get('model') in ('methods', 'attention', 'mix', 'strategy'):
+    if isinstance(d, dict) and d.get('model') == 'region':
+        return region(d)
+    if isinstance(d, dict) and d.get('model') in ('methods', 'attention', 'mix', 'strategy', 'shape'):
         only(d, {'model', 'brand'})
         brand = d.get('brand', True)
         if type(brand) is not bool:
             raise ValueError('brand must be boolean')
         path = Path(__file__).resolve().parents[1] / 'assets' / (d['model'] + '.html')
-        return path.read_text(encoding='utf-8').replace('@@footer@@', CREDIT if brand else '')
+        page = path.read_text(encoding='utf-8')
+        return page.replace('@@footer@@', CREDIT if brand else '')
     if isinstance(d, dict) and (d.get('model') == 'relay' or 'stations' in d or 'paths' in d):
         return relay(d)
     if isinstance(d, dict) and d.get('model') == 'cycles':

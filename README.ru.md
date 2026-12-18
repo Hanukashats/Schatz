@@ -1,14 +1,16 @@
 # Schatz
 
-**Schatz Studio 1.6 · Покажите, почему меняется результат.**
+**Schatz Studio 2.0 · Почему изменился результат?**
 
-[Галерея пяти опытов](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.6.0/schatz-gallery-160.html) · [Навык 1.6](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.6.0/schatz-native-160.zip) · [16 методик](skills/native-operator-interaction/references/methods.md) · [Связанный расчёт](skills/native-operator-interaction/references/linked.md)
+[Восемь опытов](docs/gallery.py) · [16 методик](skills/native-operator-interaction/references/methods.md) · [Расчёт по шагам](skills/native-operator-interaction/references/linked.md) · [Своя карта](skills/native-operator-interaction/references/region.md) · [Трёхмерная модель](skills/native-operator-interaction/references/shape.md) · [Сборка видео](docs/MOVIE.md)
 
-Как контекст меняет выбор слова? Почему лидер проигрывает в каждом сегменте? Что стоит отказ резерва ИИ? Скачайте файл и откройте в браузере без сети.
+Камера нашла 95 из 100 дефектов. Но можно ли доверять её сигналам? В [учебной партии](skills/native-operator-interaction/references/quality.md) настоящих тревог всего 95 из 590. Поменяйте частоту брака и сравните обе доли. Другие опыты показывают, как работает внимание, почему сводный отчёт может вводить в заблуждение и когда отказ от резерва обходится дороже аренды.
+
+Из корня этого комплекта: `python3 -IB docs/gallery.py > gallery.html`. Откройте новый файл в браузере. Галерея работает без интернета. Внешние ссылки на источники требуют сети; учебные числа — не данные реальных организаций.
 
 ![Schatz Studio](docs/preview.jpg)
 
-[Студия моделей · 1.6.0](skills/native-operator-interaction/references/studio.md)
+[Студия моделей · 2.0.0](skills/native-operator-interaction/references/studio.md)
 
 **Инструменты для ИИ-агентов, которые можно запустить у себя.**
 
@@ -20,7 +22,7 @@
 
 [Интерактивный опыт: два сада](skills/native-operator-interaction/assets/garden.html)
 
-> **1.6.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
+> **2.0.0 · Наглядные объяснения.** [Пример про очередь](skills/native-operator-interaction/assets/queue.html) · [Как устроен генератор](skills/native-operator-interaction/references/visual.md)
 
 [Репозиторий](https://github.com/Hanukashats/Schatz) · [Архив v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [Что проверено](docs/VERIFICATION.md)
 
@@ -56,7 +58,7 @@
 
 ## Установите один навык
 
-1. Используйте комплект Студии 1.6.0, а не старый архив ветки. Сохраните папки `assets/`, `scripts/`, `references/`.
+1. Используйте комплект Студии 2.0.0, а не старый архив ветки. Сохраните папки `assets/`, `scripts/`, `references/`.
 2. Просмотрите файлы, включая активный HTML, до загрузки навыка.
 3. Скопируйте всю папку `skills/native-operator-interaction`, включая `LICENSE`, `references/` и `assets/`, в **один** каталог проекта из таблицы. Сохраните существующую установку: отмените копирование вместо слияния или перезаписи.
 4. Убедитесь, что клиент действительно загрузил навык, и выполните безопасный запрос с вымышленными данными.
@@ -86,7 +88,7 @@
 | [Происхождение](docs/PROVENANCE.md) | Авторство, границы заимствований и лицензирование |
 | [Статические проверки](tests/test_package.py) | Метаданные, локальные ссылки, состав пакета и структура HTML |
 
-Для статических проверок из корня распакованной коллекции выполните `python3 -B -m unittest discover -s tests -v`. Требуется Python 3.9 или новее; сторонние зависимости не нужны. Эти проверки не запускают HTML и не проверяют клиент агента.
+Проверки из корня коллекции: `python3 -B -m unittest discover -s tests -v`. Для полного прогона используйте Python 3.10+, Node.js для проверки чтения сеток, Pillow и шрифт DejaVu Sans для кадров. Пропущенные проверки не считаются пройденными. Тесты браузера и установка в клиенте проверяются отдельно.
 
 ## Сначала доказательства
 

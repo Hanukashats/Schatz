@@ -6,7 +6,7 @@
 
 ## Renderer contract
 
-Python 3.9+ standard library. Read [sample data](../assets/queue.txt) and compare [rendered output](../assets/queue.html). Use UTF-8 JSON with lang, result, source and limit. Add steps (pairs of label and explanation), rows (2–16 labelled finite nonnegative numbers, caption and common unit), or both. Optional anchors (three strings) and concept; checks are question/answer pairs. Do not mix units. For signed data use an explicitly labelled diverging axis or table instead. Keep assumptions visible. Numbers and prose are supplied, not inferred or fact-checked by the renderer.
+Python 3.9+ standard library. Read [sample data](../assets/queue.json) and compare [rendered output](../assets/queue.html). Use UTF-8 JSON with lang, result, source and limit. Add steps (pairs of label and explanation), rows (2–16 labelled finite nonnegative numbers, caption and common unit), or both. Optional anchors (three strings) and concept; checks are question/answer pairs. Do not mix units. For signed data use an explicitly labelled diverging axis or table instead. Keep assumptions visible. Numbers and prose are supplied, not inferred or fact-checked by the renderer.
 
 ## Text-only fallback
 
@@ -21,4 +21,4 @@ Python 3.9+ standard library. Read [sample data](../assets/queue.txt) and compar
 3. For non-numeric topics, let the reader choose a branch with `checks`: a green local test is like a rehearsal, not proof the audience heard the show. Draw rehearsal → live sound check → audience confirmation. Reveal what each test does not establish. No invented measurements.
 4. Keep a plain-language first layer; disclose arithmetic, evidence and caveats on demand. Provide a usable static table without scripting. Use the same high-contrast shapes and direct labels, not just color. No autoplay. Check keyboard navigation, pause, replay and narrow screens.
 
-`lab` accepts question, analogy, rule, axis, unit, two names and 2–61 equally spaced frames `[label, valueA, valueB, explanation]` with nonnegative quantities in one unit. Input is data, never code. Use [the complete example](../assets/garden.txt). Supply localized text; controls are Russian or English. Use a different representation for irregular intervals. Save the result and send it as a file, with a short chat takeaway.
+`lab` accepts question, analogy, rule, axis, unit, two names and 2–61 equally spaced frames `[label, valueA, valueB, explanation]` with nonnegative quantities in one unit. Input is data, never code. Use [the complete example](../assets/garden.json). Supply localized text; controls are Russian or English. Use a different representation for irregular intervals. Save the result and send it as a file, with a short chat takeaway.

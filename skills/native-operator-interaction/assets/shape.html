@@ -1,0 +1,173 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Форма · мастерская 3D</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:3vw;background:#f4f3fa;color:#242342;font:16px/1.48 system-ui;overflow-wrap:anywhere}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-size:clamp(24px,4vw,48px);letter-spacing:-.05em;margin:0}button,select{font:inherit;background:white;border:1px solid #cac8dd;color:inherit;padding:10px 14px;border-radius:12px;cursor:pointer;max-width:100%}button:hover{background:#e2dffa}#open{background:#4336a0;color:white}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(310px,1fr);margin:18px 0;background:white;border-radius:24px;overflow:hidden}section{background:radial-gradient(ellipse at 48% 45%,#425378,#161b38 73%);color:white;display:flex;flex-direction:column;justify-content:center;min-width:0}canvas{width:100%;height:clamp(380px,65vh,720px);touch-action:none;cursor:grab}canvas:focus-visible{outline:3px solid orange;outline-offset:-4px}aside{padding:clamp(18px,3vw,42px);min-width:0}section div{text-align:center;padding:12px;color:#dee5ff;font-size:14px}small,footer,details{color:#555377}h2{font-size:28px;line-height:1.15;margin:10px 0}label{display:block;margin-top:22px;font-weight:600}select,input{width:100%;accent-color:#5141bf;margin:8px 0}output{float:right}#note{background:#efedff;padding:14px;border-radius:12px}#err{color:#952339}footer{margin-top:24px}summary{cursor:pointer}a{color:inherit}@media(max-width:750px){main{grid-template-columns:100%}canvas{height:44svh}body{font-size:15px}button{padding:9px}}
+</style></head><body><header><h1>Форма / 3D</h1><nav><button id="demo">Пример</button><button id="open">Открыть STL / GLB</button><input hidden type="file" id="file" multiple accept=".stl,.glb"></nav></header>
+<div role="alert" id="err"></div><noscript>Для чтения локальной сетки и вращения нужен JavaScript. Файлы не отправляются на сервер.</noscript>
+<main><section><canvas tabindex="0" id="view" aria-label="Вращение стрелками, выбор части нажатием"></canvas><div>Потяните или нажмите стрелки для вращения · Коснитесь детали для выбора</div></section><aside>
+<small id="source"></small><h2 id="title"></h2><div id="stats"></div>
+<div id="binding" hidden><p>Исходная поза. Веса проверены. Дорожек движения нет.</p><button id="bones" aria-pressed="false" aria-controls="view">Показать скелет</button>
+<div id="joints" hidden><label for="joint">Выделить сустав</label><select id="joint"></select><small>Линии видны сквозь поверхность. Жёлтая точка — выбранный сустав.</small></div></div>
+<label for="part">Часть модели</label><select id="part"></select><p aria-live="polite" id="note"></p>
+<label for="spread">Разнести части <output id="percent"></output></label><input id="spread" type="range" value="0">
+<label for="zoom">Масштаб</label><input type="range" id="zoom" min="50" max="200" value="100">
+<nav><button id="solo">Только часть</button><button id="reset">Сбросить вид</button></nav></aside></main>
+<details><summary>Как открыть экспорт Sculta / Sculpta · до 8 МиБ</summary><p>Выберите вместе до 24 бинарных STL с общим началом координат и одинаковыми единицами или один GLB 2.0 со статическими треугольниками. До 24 частей и 60 000 треугольников суммарно. Уменьшите сетку перед экспортом. Для плотных перекрытий действует дополнительный предел отрисовки.</p><p>Один STL — одна часть, в GLB — один примитив узла. Поддерживается один скелет до 128 суставов в исходной позе привязки. Без текстур, сжатия, внешних ресурсов и анимации. Цвета условные. Разнесение сдвигает части для обзора, не показывает реальные зазоры. Файлы читаются только в этой вкладке.</p></details>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),c=$('view'),ctx=c.getContext('2d'),sel=$('part'),spread=$('spread'),zoom=$('zoom'),file=$('file'),err=$('err'),{sin,cos,PI,hypot}=Math;
+const palette=[[69,184,158],[90,172,226],[178,135,238],[244,118,151],[255,177,128],[255,211,85]];
+let rig=null,overlay=false,parts=[],yaw,pitch,only,ids,drag,epoch=0;
+function need(v,msg='Файл повреждён или формат не поддерживается. Проверьте экспорт.'){if(!v)throw Error(msg)}
+function flower(){
+ const group=[];
+ function layer(name,info,n,rise,reach,width,base,twist){
+  const a=[];
+  for(let k=0;k<n;k++){
+   function point(u,v){const t=2*PI*k/n+twist+.22*u, w=width*sin(PI*u)**.67*v,r=.09+reach*u,y=base+rise*u**2+.42*sin(PI*u)+.29*v*v*sin(PI*u)+.055*cos(10*v)*sin(PI*u);
+    return [r*cos(t)-w*sin(t),y,r*sin(t)+w*cos(t)]}
+   for(let i=0;i<20;i++)for(let j=-7;j<7;j++){
+    const p=(x,z)=>point((i+x)/20,(j+z)/7),A=p(0,0),B=p(1,0),C=p(1,1),D=p(0,1);
+    if(i<19)a.push(...A,...B,...C);if(i)a.push(...A,...C,...D)
+   }
+  }group.push({name,info,a})
+ }
+ layer('Чашечка','Нижние листья образуют звезду. Поверните цветок снизу, чтобы увидеть их кончики.',9,.05,3.55,.93,-1,.1);
+ layer('Внешний венец','Самые широкие лепестки почти горизонтальны. Волны по краям получены изгибом сетки.',13,.66,3.25,.84,-.83,.4);
+ layer('Второй венец','Лепестки смещены относительно внешнего ряда и перекрывают промежутки.',11,1.35,2.77,.82,-.66,.15);
+ layer('Внутренний венец','Более крутой изгиб поднимает кончики над соседним рядом.',9,1.99,2.05,.74,-.45,.5);
+ layer('Бутон','Узкие лепестки окружают сердцевину. Выберите «Только часть», чтобы увидеть изгиб.',7,2.21,1.22,.55,-.26,.2);
+ layer('Сердцевина','Золотая розетка состоит из семнадцати узких лепестков. Это художественная модель, не ботанический образец.',17,1.83,.57,.13,0,0);
+ install(group,'Лотос · рассвет','Встроенный пример')
+}
+function stl(b,name){const d=new DataView(b),n=d.getUint32(80,true);need(n&&n<=60000&&84+n*50===b.byteLength,'Нужен бинарный STL до 60 000 треугольников без лишних байтов.');const a=[];for(let i=0;i<n;i++)for(let j=0;j<9;j++)a.push(d.getFloat32(96+i*50+j*4,true));return {name,a,info:'Отдельная сетка STL. Единицы в файле не заданы.'}}
+const nat=x=>Number.isSafeInteger(x)&&x>=0,at=(a,i)=>{need(Array.isArray(a)&&nat(i)&&i<a.length);return a[i]};
+function glb(b){
+ const d=new DataView(b),U=i=>d.getUint32(i,true),L=U(12),start=28+L;
+ need(U(0)===0x46546c67&&U(4)===2&&U(8)===b.byteLength&&L<=524288&&L%4===0&&U(16)===0x4e4f534a&&U(start-4)===0x004e4942&&start+U(start-8)===b.byteLength&&b.byteLength%4===0);
+ const g=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b,20,L))),size=at(g.buffers,0).byteLength;
+ need(g.asset.version==='2.0'&&g.buffers.length===1&&nat(size)&&b.byteLength-start-size>=0&&b.byteLength-start-size<4&&!('uri' in g.buffers[0])&&!g.images&&!g.textures&&!g.animations&&!g.extensionsUsed&&!g.extensionsRequired,'Нужен GLB 2.0 без анимации, внешних данных, расширений и текстур.');
+ const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+ const nearIdentity=m=>m.every((x,j)=>Math.abs(x-identity[j])<1e-4);
+ const multiply=(a,m)=>m.map((_,j)=>{const r=j%4,k=j-r;return a[r]*m[k]+a[r+4]*m[k+1]+a[r+8]*m[k+2]+a[r+12]*m[k+3]});
+ function accessor(i,type,types,components){
+  const a=at(g.accessors,i),v=at(g.bufferViews,a.bufferView),t=a.componentType,n=a.count,o=a.byteOffset??0,h=v.byteOffset??0;
+  const bytes=t===5121?1:t===5123?2:4,w=components*bytes,s=v.byteStride??w;
+  need(types.includes(t)&&a.type===type&&!a.sparse&&!a.normalized&&!v.extensions&&v.buffer===0&&nat(n)&&n>0&&n<=180000);
+  need(nat(h)&&nat(o)&&nat(v.byteLength)&&nat(s)&&s>=w&&s<=252&&s%bytes===0&&(o+h)%bytes===0&&o+(n-1)*s+w<=v.byteLength&&h+v.byteLength<=size);
+  need(type==='SCALAR'?s===w:v.byteStride===undefined||s%4===0);
+  return {n,get:(k,j=0)=>{need(nat(k)&&k<n&&j<components);const offset=start+h+o+k*s+bytes*j;return t===5126?d.getFloat32(offset,true):d['getUint'+bytes*8](offset,true)}}
+ }
+ // Two passes: a skin may be declared before its joints in the active scene.
+ const out=[],world=new Map(),parents=new Map();let count=0,vertices=0;
+ function visit(i,parent,depth){
+  need(depth<=24&&!world.has(i)&&world.size<256);const node=at(g.nodes,i);
+ const vec=(a,n)=>{need(Array.isArray(a)&&a.length===n&&a.every(Number.isFinite));return a};
+ const [x,y,z,w]=vec(node.rotation??[0,0,0,1],4),[a,b,c]=vec(node.scale??[1,1,1],3),p=vec(node.translation??[0,0,0],3);
+ need((node.skin===undefined||node.mesh!==undefined&&node.skin===0)&&!node.extensions&&Math.abs(hypot(x,y,z,w)-1)<.001&&(!node.matrix||!(node.translation||node.rotation||node.scale)));
+ const m=vec(node.matrix??[a*(1-2*y*y-2*z*z),2*a*(x*y+w*z),2*a*(x*z-w*y),0,2*b*(x*y-w*z),b*(1-2*x*x-2*z*z),2*b*(y*z+w*x),0,2*c*(x*z+w*y),2*c*(y*z-w*x),c*(1-2*x*x-2*y*y),0,...p,1],16);
+ need(m[3]===0&&m[7]===0&&m[11]===0&&m[15]===1);
+ const M=multiply(parent===null?identity:world.get(parent),m);need(M.every(Number.isFinite));
+ world.set(i,M);parents.set(i,parent);
+ need(Array.isArray(node.children??[]));for(const child of node.children??[])visit(child,i,depth+1)
+ }
+ const roots=at(g.scenes,g.scene??0).nodes;need(Array.isArray(roots));for(const i of roots)visit(i,null,1);
+ function skeleton(){
+  need(Array.isArray(g.skins)&&g.skins.length===1,'Поддерживается один скелет в исходной позе.');
+  const skin=g.skins[0],joints=skin.joints;
+  need(Array.isArray(joints)&&joints.length>0&&joints.length<=128&&new Set(joints).size===joints.length&&joints.every(i=>world.has(i)));
+  const inv=accessor(skin.inverseBindMatrices,'MAT4',[5126],16),edges=[],names=[];
+  need(inv.n===joints.length);
+  const points=joints.map((id,j)=>{
+   const M=world.get(id),bind=identity.map((_,k)=>inv.get(j,k));
+   need(nearIdentity(multiply(M,bind)),'Поза отличается от исходной привязки. Откройте в редакторе скелета.');
+   if(skin.skeleton!==undefined){let root=id;while(root!==null&&root!==skin.skeleton)root=parents.get(root);need(root!==null)}
+   let p=parents.get(id);while(p!==null&&!joints.includes(p))p=parents.get(p);
+   if(p!==null)edges.push([joints.indexOf(p),j]);
+   const name=at(g.nodes,id).name;names.push(typeof name==='string'?name.slice(0,64):String(j+1));
+   return M.slice(12,15)
+  });
+  return {points,edges,names}
+ }
+ const rig=g.skins===undefined?null:skeleton();
+ function verifyWeights(attrs,n){
+  const ids=accessor(attrs.JOINTS_0,'VEC4',[5121,5123],4),weights=accessor(attrs.WEIGHTS_0,'VEC4',[5126],4);
+  need(ids.n===n&&weights.n===n);
+  for(let i=0;i<n;i++){
+   let sum=0;for(let j=0;j<4;j++){
+    const w=weights.get(i,j);need(ids.get(i,j)<rig.points.length&&w>=0&&w<=1);sum+=w
+   }
+   need(Math.abs(sum-1)<.0001,'Сумма весов вершины не равна единице.')
+  }
+ }
+ for(const [i,M] of world){
+  const node=at(g.nodes,i);if(node.mesh===undefined)continue;
+  const mesh=at(g.meshes,node.mesh),bound=node.skin!==undefined;
+  need(Array.isArray(mesh.primitives)&&mesh.primitives.length);
+  if(bound)need(rig&&nearIdentity(M),'Для скелета нужна сетка без дополнительного преобразования.');
+  for(const q of mesh.primitives){
+   need((q.mode??4)===4&&!q.extensions&&!q.targets&&out.length<24);
+   const attrs=q.attributes,V=accessor(attrs.POSITION,'VEC3',[5126],3),I=q.indices===undefined?null:accessor(q.indices,'SCALAR',[5121,5123,5125],1),n=I?I.n:V.n,A=[];
+   need(n%3===0&&(count+=n)<=180000&&(vertices+=V.n)<=180000);
+   need(Object.keys(attrs).every(k=>!/^JOINTS_|^WEIGHTS_/.test(k)||bound&&(k==='JOINTS_0'||k==='WEIGHTS_0')));
+   if(bound)verifyWeights(attrs,V.n);
+   for(let k=0;k<n;k++){
+    const id=I?I.get(k):k,X=V.get(id),Y=V.get(id,1),Z=V.get(id,2);
+    for(let j=0;j<3;j++)A.push(M[j]*X+M[j+4]*Y+M[j+8]*Z+M[j+12])
+   }
+   const label=node.name||mesh.name;
+   out.push({a:A,rig:bound?rig:null,name:typeof label==='string'?label.slice(0,64):'Примитив',info:'Узел '+i+' · сетка '+node.mesh+'. '+(bound?'Исходная привязка.':'Координаты учитывают преобразования родителей.')})
+  }
+ }
+ need(out.length&&(!rig||out.some(p=>p.rig)));return out
+}
+file.onchange=async()=>{const files=[...file.files],ticket=++epoch;file.value='';if(!files.length)return;
+ try{need(files.length<=24&&files.reduce((s,f)=>s+f.size,0)<=8388608,'Предел: 24 файла и 8 МиБ вместе.');const binary=files.length===1&&/\.glb$/i.test(files[0].name);need(binary||files.every(f=>/\.stl$/i.test(f.name)),'Выберите один GLB или только STL.');let group=[],total=0;
+ for(const f of files){const b=await f.arrayBuffer();if(ticket!==epoch)return;if(binary)group=glb(b);else{const item=stl(b,f.name);need((total+=item.a.length)<=540000,'В сумме допустимо 60 000 треугольников.');group.push(item)}}install(group,files.length===1?files[0].name:'Сборка STL',binary?'Локальный GLB':'Локальный STL')
+ }catch(e){if(ticket===epoch)err.textContent='Не открыто. '+(e.message&&/^[А-Я]/.test(e.message)?e.message:'Проверьте структуру и формат файла.')}};
+function install(group,title,source){const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);let total=0;
+ for(const {a} of group){total+=a.length/9;let valid=false;for(let i=0;i<a.length;i++){const j=i%3,x=a[i];need(Number.isFinite(x)&&Math.abs(x)<=1e9);lo[j]=Math.min(lo[j],x);hi[j]=Math.max(hi[j],x)}
+ for(let i=0;i<a.length&&!valid;i+=9){const u=a[i+3]-a[i],v=a[i+4]-a[i+1],w=a[i+5]-a[i+2],x=a[i+6]-a[i],y=a[i+7]-a[i+1],z=a[i+8]-a[i+2];valid=hypot(v*z-w*y,w*x-u*z,u*y-v*x)>0}need(valid,'В части нет невырожденных граней.')}
+ const center=lo.map((x,j)=>(x+hi[j])/2);let radius=0;for(const {a} of group)for(let i=0;i<a.length;i+=3)radius=Math.max(radius,hypot(...center.map((x,j)=>a[i+j]-x)));need(radius>1e-12);
+ const binding=group.find(p=>p.rig)?.rig;
+ if(binding){binding.points=binding.points.map(pt=>pt.map((x,j)=>{const v=(x-center[j])/radius;need(Number.isFinite(v)&&Math.abs(v)<1e6);return v}))}
+ rig=binding||null;$('binding').hidden=!rig;$('joint').replaceChildren(new Option('Все суставы','-1'));
+ if(rig)rig.names.forEach((name,k)=>$('joint').add(new Option((k+1)+' · '+name,k)));
+ sel.replaceChildren(new Option('Вся сборка','-1'));group.forEach(({a,name},k)=>{for(let i=0;i<a.length;i++)a[i]=(a[i]-center[i%3])/radius;sel.add(new Option(`${k+1} · ${name}`,k))});parts=group;$('title').textContent=title;$('source').textContent=source;$('stats').textContent=`Частей: ${parts.length} · Треугольников: ${total}`+(rig?' · Суставов: '+rig.points.length:'');reset()
+}
+function setOverlay(value){overlay=value;$('bones').setAttribute('aria-pressed',String(value));$('bones').textContent=value?'Скрыть скелет':'Показать скелет';$('joints').hidden=!value}
+$('bones').onclick=()=>{setOverlay(!overlay);update()};$('joint').onchange=()=>draw();
+function reset(){setOverlay(false);$('joint').value='-1';yaw=.37;pitch=rig ? .16 : .6;only=false;sel.value='-1';spread.value=0;zoom.value=100;err.textContent='';update()}
+function update(){const p=parts[+sel.value];if(!p)only=false;
+ const unavailable=only&&!p.rig;$('bones').disabled=unavailable;
+ if(unavailable)setOverlay(false);
+$('note').textContent=p?p.info+' Граней: '+p.a.length/9+'.':parts.length>1?'Раздвиньте слои и выберите один из них. Остальные потемнеют.':'Одна часть. Для разнесения нужны отдельные сетки.';spread.disabled=parts.length<2||only||overlay;$('solo').disabled=!p;$('solo').textContent=only?'Показать все':'Только часть';draw()}
+// Software depth and object buffers share exactly the same samples.
+function draw(){const scale=Math.min(1.5,1100/c.clientWidth,920/c.clientHeight),W=c.width=Math.max(1,Math.round(c.clientWidth*scale)),H=c.height=Math.max(1,Math.round(c.clientHeight*scale)),img=ctx.createImageData(W,H),pix=img.data,zbuf=new Float32Array(W*H).fill(-Infinity);ids=new Uint8Array(W*H);
+ const S=only||overlay?0:spread.value/100,R=.47*Math.min(W,H)*zoom.value/100/(1+S*.85),C=cos(yaw),D=sin(yaw),E=cos(pitch),F=sin(pitch),pick=+sel.value;let budget=40000000;
+ $('percent').textContent=Math.round(S*100)+'%';
+ for(let k=0;k<parts.length;k++){if(only&&pick!==k)continue;const a=parts[k].a,color=palette[k%6],shift=S*1.7*(k/Math.max(1,parts.length-1)-.5),v=[];
+ for(let i=0;i<a.length;i+=9){for(let j=0;j<9;j+=3){const x=a[i+j],y=a[i+j+1]+shift,z=a[i+j+2],q=C*z-D*x;v[j]=W/2+R*(C*x+D*z);v[j+1]=H/2-R*(E*y-F*q);v[j+2]=R*(F*y+E*q)}
+ const [x,y,z,b,d,f,g,h,l]=v,u=b-x,t=d-y,m=f-z,r=g-x,s=h-y,n=l-z,A=t*n-m*s,B=m*r-u*n,J=u*s-t*r;if(Math.abs(J)<1e-7)continue;
+ const left=Math.max(0,Math.ceil(Math.min(x,b,g))),right=Math.min(W-1,Math.floor(Math.max(x,b,g))),top=Math.max(0,Math.ceil(Math.min(y,d,h))),bottom=Math.min(H-1,Math.floor(Math.max(y,d,h)));if(left>right||top>bottom)continue;
+ if((budget-=(right-left+1)*(bottom-top+1))<0){ids.fill(0);err.textContent='Слишком плотная проекция. Уменьшите масштаб или выберите одну часть.';return}
+ const len=hypot(A,B,J),light=Math.max(0,Math.sign(J)*(-.42*A-.61*B+.67*J)/len),glow=85*light**14+32*(1-Math.abs(J)/len)**3,dim=pick<0||pick===k?1:.38,shade=.42+.72*light;
+ for(let Y=top;Y<=bottom;Y++)for(let X=left;X<=right;X++){const P=((X-x)*s-(Y-y)*r)/J,Q=((Y-y)*u-(X-x)*t)/J;if(P<0||Q<0||P+Q>1)continue;const Z=z+m*P+n*Q,o=Y*W+X;if(Z<=zbuf[o])continue;zbuf[o]=Z;ids[o]=k+1;for(let j=0;j<3;j++)pix[o*4+j]=(color[j]*shade+glow)*dim;pix[o*4+3]=255}
+ }}ctx.putImageData(img,0,0);
+ if(overlay&&rig){
+  const pts=rig.points.map(([x,y,z])=>[W/2+R*(C*x+D*z),H/2-R*(E*y-F*(C*z-D*x))]),highlight=+$('joint').value;
+  ctx.lineCap='round';for(const [width,color] of [[6,'#162134'],[3,'#fff6b8']]){
+   ctx.beginPath();for(const [a,b] of rig.edges){ctx.moveTo(...pts[a]);ctx.lineTo(...pts[b])}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+  }
+  function spot(j,focus){ctx.beginPath();ctx.arc(...pts[j],focus?10:4,0,2*PI);ctx.fillStyle=focus?'#ffcd17':'#fff';ctx.fill();ctx.strokeStyle='#162134';ctx.lineWidth=2;ctx.stroke()}
+  pts.forEach((_,j)=>spot(j,false));if(highlight>=0)spot(highlight,true)
+ }
+ if(err.textContent.startsWith('Слишком'))err.textContent=''
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,false]};c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];if(hypot(x,y)>4||drag[4]){drag[4]=true;yaw=drag[2]+x*.012;pitch=drag[3]+y*.012;draw()}};
+c.onpointerup=e=>{if(drag&&!drag[4]){const rect=c.getBoundingClientRect(),id=ids[Math.floor((e.clientY-rect.top)*c.height/rect.height)*c.width+Math.floor((e.clientX-rect.left)*c.width/rect.width)];sel.value=String((id||0)-1);update()}drag=null};c.onlostpointercapture=()=>drag=null;
+c.onkeydown=e=>{if(!/^Arrow(Left|Right|Up|Down)$/.test(e.key))return;e.preventDefault();yaw+=.18*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));pitch+=.18*((e.key==='ArrowDown')-(e.key==='ArrowUp'));draw()};
+$('open').onclick=()=>file.click();$('demo').onclick=()=>{epoch++;flower()};$('reset').onclick=reset;$('solo').onclick=()=>{only=!only;update()};sel.onchange=update;spread.oninput=zoom.oninput=draw;flower();new ResizeObserver(draw).observe(c)
+})();
+</script>
+@@footer@@
+</body></html>

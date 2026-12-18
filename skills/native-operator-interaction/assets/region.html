@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@question@@</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:auto;padding:3vw;max-width:1160px;background:#f8f6ee;color:#153535;font:16px/1.48 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+h1{font:bold clamp(32px,5vw,58px)/1.1 Georgia,serif;margin:12px 0}h2,h3{font-size:1.12em;margin:12px 0 6px}p{margin:8px 0 14px}
+small,strong{color:#006158}small{font-size:.92em}header small{letter-spacing:.08em;font-weight:700}header{border-top:4px solid #00675e;padding-top:12px;margin-bottom:20px}
+#live{display:grid;grid-template-columns:46% minmax(0,1fr);gap:4%}section,.row>span{min-width:0}
+svg{width:100%;display:block;background:#b9dbe5;border-radius:16px}#legend{font-size:.93em}#pinCaption{border-left:4px solid #914214;padding:6px 12px;margin:10px 0;font-weight:650;overflow-wrap:anywhere}#pins g[data-pick]{cursor:pointer}#pins g[data-pick]:hover text{font-weight:900}#coverage{font-weight:600}
+button,select,input{font:inherit;max-width:100%;color:inherit;accent-color:#00675e;cursor:pointer}
+button,select,input[type=number]{background:white;padding:8px 11px;border:1px solid #79938c;border-radius:8px;min-height:44px}
+label{display:inline-block;padding:8px 3px;cursor:pointer}input[type=checkbox]{width:17px;height:17px;vertical-align:-3px}
+input[type=range]{width:100%;min-width:0;min-height:32px;margin:0}input[type=number]{width:6em;cursor:text}
+.flex{display:flex;align-items:center;gap:8px}.flex>button{flex:none;min-width:44px}.flex>input[type=range]{flex:1}button:disabled{opacity:.55;cursor:default}
+#result{background:#123e40;color:white;padding:14px 16px;border-radius:12px;margin:8px 0 14px}#winner{display:block;color:#ffda8b;font-size:1.4em}
+.row{display:grid;grid-template-columns:2em minmax(0,1fr) minmax(0,1.35fr);width:100%;align-items:center;gap:8px;text-align:left;margin:6px 0;background:linear-gradient(to right,#c6e7dc var(--v),white var(--v))}
+.row>span:last-child{text-align:right}.row[aria-pressed=true]{border-color:#00675e;box-shadow:inset 0 0 0 1px #00675e}.index{border-radius:50%;background:#123e40;color:white;line-height:2em;text-align:center}
+#detail{border-left:4px solid #bd501d;padding-left:12px;margin-top:12px}summary{cursor:pointer;font-weight:bold}footer,details{margin-top:20px;border-top:1px solid #93ada3;padding-top:14px}footer{font-size:.95em}footer a{color:inherit;margin-left:10px}
+:focus-visible{outline:3px solid #a84217;outline-offset:3px}ul{padding-left:1.2em}
+@media(max-width:740px){#live{display:block}svg{max-width:490px;margin:auto}body{font-size:15px}.row{padding:7px}}
+@media print{body{padding:0;font-size:10pt;background:white}#live{display:block}svg{max-width:82mm;margin:auto}.controls,#reset{display:none}.row,li,#result,svg{break-inside:avoid}#result,#winner{color:black}*{print-color-adjust:exact}}
+</style></head>
+<body>
+<header><small>ПОЛЕВОЙ ПРАКТИКУМ　/　ДОСТУПНОСТЬ</small>
+<h1>@@question@@</h1>
+<p><strong>Источник:</strong> @@source@@</p>
+Предскажите, совпадут ли города, где больше всего заявок и где чаще обращаются в расчёте на жителя.</header>
+<main>
+<noscript><h2>Сравнение без JavaScript</h2>@@summary@@
+<h2>Все наблюдения</h2><p>Для каждого периода: число заявок / на 1 000 жителей. Координаты: широта, долгота.</p>@@observations@@</noscript>
+<div id="live" data-payload="@@payload@@" hidden>
+<section aria-label="Карта и доступность">
+<svg id="map" viewBox="-650 -650 1300 1300" data-positions="@@positions@@" data-markers="@@markers@@" role="img" aria-labelledby="mapTitle mapDesc">
+<title id="mapTitle">Города и время поездки до пункта</title><desc id="mapDesc">Выберите номер или строку списка под картой. Значения и время поездки приведены в тексте.</desc>
+<defs><radialGradient id="warm"><stop stop-color="#b20827"/><stop offset=".5" stop-color="#f55d18" stop-opacity=".72"/><stop offset="1" stop-color="#ffa900" stop-opacity="0"/></radialGradient></defs>
+<path id="land" d="@@land@@" fill="#ebe7cf" fill-rule="evenodd"/><g id="water"><path id="rivers" d="@@rivers@@" stroke="#377596" stroke-width="4.5" fill="none"/><path id="lakes" d="@@lakes@@" fill="#80bfd8"/></g>
+<g id="halos"></g><g id="leaders"></g><g id="pins"></g></svg>
+<p id="pinCaption" aria-live="polite"></p>
+<div class="controls"><label><input id="heat" type="checkbox" checked> Тепловая карта</label> <label><input id="access" type="checkbox" checked> Доступность</label> <label><input id="hydro" type="checkbox" checked> Воды</label></div>
+<div id="legend"></div><p id="coverage" aria-live="polite"></p>
+</section>
+<section aria-label="Сравнение городов">
+<div class="controls">
+<h2>01　Период <span id="progress"></span> · <output id="month" for="time"></output></h2>
+<div class="flex"><button id="prev" aria-label="Предыдущий период">←</button><input id="time" type="range" min="0" value="0" aria-label="Период"><button id="next" aria-label="Следующий период">→</button></div>
+<h2>02　Выберите цель</h2>
+<select id="metric" aria-label="Показатель"><option value="total">Все заявки</option><option value="rate">На 1 000 жителей</option></select>
+<h2>03　Кому далеко до пункта?</h2>
+<label for="limit">Допустимая поездка: <b id="minutes"></b></label>
+<div class="flex"><input id="limit" type="range" min="@@low@@" step="@@step@@" aria-describedby="bounds"><input id="number" type="number" min="@@low@@" step="@@step@@" aria-label="Порог в минутах" aria-describedby="bounds"></div>
+<small id="bounds"></small><br>
+<label><input type="checkbox" id="only"> Сравнить только города за порогом</label>
+</div>
+<div id="result" aria-live="polite" aria-atomic="true"><b id="winner"></b><span id="why"></span></div>
+<small id="guide"></small><div id="rows"></div><p id="detail" aria-live="polite"></p>
+<button id="reset">Сначала</button>
+</section></div></main>
+<details open><summary>Проверка: что меняет знаменатель?</summary>
+<p>Сравните число заявок и частоту в одном периоде. Для частоты умножьте заявки на 1 000 и разделите на население той же зоны. Чем меньше население, тем сильнее меняет частоту одна заявка.</p>
+<p>Оставьте только города с поездкой дольше порога. Поднимите порог до максимума. Почему список пуст, даже если в городах есть заявки?</p>
+<div id="baseline" hidden><h2>Для сравнения: исходные условия</h2>@@summary@@</div></details>
+<footer>Контуры: Natural Earth. Каждый город представлен точкой. Время задано, а не рассчитано по дорогам. Ореолы могут перекрываться: это не границы обслуживания и не плотность между городами. Число заявок не равно числу людей. Перед решением проверьте повторные заявки, дороги и мощность пунктов.</footer>@@footer@@
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const {cities, periods, threshold} = JSON.parse($('live').dataset.payload);
+const xy = JSON.parse($('map').dataset.positions), badges = JSON.parse($('map').dataset.markers);
+const time = $('time'), limit = $('limit'), number = $('number'), metric = $('metric');
+time.max = periods.length - 1;
+limit.max = number.max = Math.max(90, threshold, ...cities.map(c => c.minutes));
+$('bounds').textContent = `От ${limit.min} до ${limit.max} мин, шаг ${limit.step} мин.`;
+const unit = 'на 1 000 жителей';
+const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:6});
+const forms = new Intl.PluralRules('ru');
+function noun(n, one, few, many) {
+  const form = forms.select(n);
+  return form === 'one' ? one : form === 'few' ? few : many;
+}
+const requests = n => `${fmt.format(n)} ${noun(n,'заявка','заявки','заявок')}`;
+const per = (n,p) => n * 1000 / p;
+// Match the static view: round once for display, never to decide a winner.
+const frequency = (n,p) => fmt.format(Math.floor((2*n*1e9+p)/(2*p))/1e6);
+const maxCount = Math.max(...cities.flatMap(c => c.counts));
+const maxRate = Math.max(...cities.map(c => per(Math.max(...c.counts),c.population)));
+let selected = null;
+
+function svg(parent, tag, attrs, value) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+  if (value !== undefined) node.textContent = value;
+  parent.append(node);
+  return node;
+}
+function drawMap(data, top, scale, rate) {
+  const heat = $('heat').checked, access = $('access').checked;
+  $('water').style.display = $('hydro').checked ? '' : 'none';
+  for (const id of ['halos','leaders','pins']) $(id).replaceChildren();
+  for (const c of data) {
+    const [x,y] = xy[c.i], [bx,by] = badges[c.i];
+    if (heat && c.active) svg($('halos'),'circle',{cx:x,cy:y,r:220,fill:'url(#warm)',opacity:c.share});
+    if (x !== bx || y !== by) {
+      svg($('leaders'),'line',{x1:x,y1:y,x2:bx,y2:by,stroke:'#365454','stroke-width':4});
+      svg($('leaders'),'circle',{cx:x,cy:y,r:9,fill:'#153535'});
+    }
+    const g = svg($('pins'),'g',{transform:`translate(${bx} ${by}) scale(1.5)`});
+    const picked = c.active && selected === c.i;
+    if (c.active) g.dataset.pick = c.i;
+    g.dataset.selected = String(picked);
+    svg(g,'title',{},`${c.i+1} · ${c.name} · ${c.minutes} мин · ${c.active ? c.label : 'вне выборки'}`);
+    if (access && c.far) svg(g,'circle',{r:32,stroke:'#77264d','stroke-width':6,fill:'none'});
+    svg(g,'circle',{r:26,stroke:'white','stroke-width':4,fill:picked?'#87390f':c.active?'#103a3c':'#646969'});
+    if (picked) svg(g,'path',{d:'M-40 -12 L-40 12 M40 -12 L40 12',stroke:'#602707','stroke-width':6,'stroke-linecap':'round'});
+    const style = {'text-anchor':'middle','font-size':34,'font-weight':700};
+    svg(g,'text',{...style,y:11,fill:'white'},c.i+1);
+    if (c === top) svg(g,'text',{...style,y:-42,fill:'#513202',stroke:'#ffda8b','stroke-width':7,'paint-order':'stroke'},'★');
+  }
+  $('legend').textContent = (heat ? (scale ? `Чем ярче ореол, тем выше показатель. Шкала всех периодов: 0–${rate ? fmt.format(scale)+' '+unit : requests(scale)}. ` : 'Во всех периодах нет заявок. ') : '') +
+    (access ? 'Кольцо — дольше порога. ' : '') + (top ? '★ — максимум. ' : '') +
+    'Штрихи — ваш выбор. ' + ($('leaders').childElementCount ? 'Линия ведёт к точке. ' : '') +
+    (data.some(c=>!c.active) ? 'Серый — вне выборки.' : '');
+}
+function drawRows(list, top) {
+  const chosen = list.find(c => c.i === selected) || top;
+  selected = chosen ? chosen.i : null;
+  $('pinCaption').textContent = chosen ? `${chosen.i+1} · ${chosen.name} · ${chosen.label} · ${chosen.minutes} мин` :
+    list.length ? 'Выберите номер на карте или город в списке.' : 'За порогом нет городов.';
+  $('rows').replaceChildren();
+  for (const c of list) {
+    const button = document.createElement('button');
+    button.className = 'row';
+    button.dataset.city = c.i;
+    button.setAttribute('aria-pressed',String(c === chosen));
+    button.style.setProperty('--v',`${100*c.share}%`);
+    for (const value of [c.i+1, c.name, `${c.minutes} мин · ${c.label}`]) {
+      const span = document.createElement('span');
+      span.textContent = value;
+      button.append(span);
+    }
+    button.firstChild.className = 'index';
+    $('rows').append(button);
+  }
+  if (!chosen) {
+    $('detail').textContent = list.length ? 'Выберите строку для расчёта.' : '';
+    return;
+  }
+  const {name,n,population:p,minutes,far} = chosen;
+  const formula = p%1000 === 0 ? `÷ ${fmt.format(p/1000)} тыс. жителей` : `× 1 000 ÷ ${fmt.format(p)} жителей`;
+  $('detail').textContent = `${name}: ${requests(n)} ${formula} = ${frequency(n,p)} на тысячу. ${minutes} мин — ${far?'за порогом':'в пределах порога'}.`;
+}
+function draw() {
+  const m = +time.value, rate = metric.value === 'rate', only = $('only').checked, cutoff = +limit.value;
+  const scale = rate ? maxRate : maxCount;
+  $('progress').textContent = `${m+1} из ${periods.length}`;
+  $('month').textContent = periods[m];
+  time.setAttribute('aria-valuetext',periods[m]);
+  $('prev').disabled = m === 0;
+  $('next').disabled = m === periods.length-1;
+  $('minutes').textContent = cutoff+' мин';
+  limit.setAttribute('aria-valuetext',cutoff+' мин');
+  number.value = cutoff;
+  const data = cities.map((c,i) => {
+    const n = c.counts[m], far = c.minutes > cutoff;
+    const v = rate ? per(n,c.population) : n;
+    const label = rate ? frequency(n,c.population)+' '+unit : requests(n);
+    return {...c,i,n,far,active:!only || far,label,share:scale ? v/scale : 0};
+  });
+  // Products are exact integers (<= 10^15), even for nearly equal rates.
+  const compare = (a,b) => rate ? b.n*a.population-a.n*b.population : b.n-a.n;
+  const list = data.filter(c => c.active).sort(compare);
+  const first = list[0], tied = first?.n ? list.filter(c => compare(first,c) === 0) : [];
+  const top = tied.length === 1 ? first : null;
+  const far = data.filter(c => c.far);
+  $('winner').textContent = !first ? 'Нет городов за порогом' : !first.n ? 'Нет заявок в выборке' :
+    top ? `${top.name} · ${top.label}` : `Поровну: ${tied.map(c => c.name).join(', ')} · ${first.label}`;
+  $('why').textContent = `${periods[m]} · ${rate ? 'на 1 000 жителей' : 'все заявки'} · ${only ? 'только за порогом' : 'все города'}. ` +
+    (!first ? 'Уменьшите порог или снимите фильтр.' : !top ? 'Единственного лидера нет.' : 'Сравнение до округления.');
+  $('coverage').textContent = `До ${cutoff} мин включительно: ${data.length-far.length} из ${data.length} ${noun(data.length,'города','городов','городов')}. За порогом: ${requests(far.reduce((s,c) => s+c.n,0))}.`;
+  $('guide').textContent = list.length ? 'Выберите город для расчёта. Номера на карте постоянны, список отсортирован по показателю.' : '';
+  drawRows(list,top);
+  drawMap(data,top,scale,rate);
+}
+function reset() {
+  selected = null;
+  time.value = 0;
+  metric.value = 'total';
+  limit.value = threshold;
+  for (const id of ['heat','access','hydro','only']) $(id).checked = $(id).defaultChecked;
+  draw();
+}
+$('pins').onclick = e => {
+  const pin = e.target.closest('g[data-pick]');
+  if (!pin) return;
+  selected = +pin.dataset.pick;
+  draw();
+};
+$('rows').onclick = e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  selected = +button.dataset.city;
+  draw();
+  $('rows').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+};
+for (const el of [time,metric,limit,$('only')]) el.oninput = () => { selected = null; draw(); };
+for (const el of [$('heat'),$('hydro'),$('access')]) el.oninput = draw;
+$('prev').onclick = () => { time.stepDown(); selected = null; draw(); };
+$('next').onclick = () => { time.stepUp(); selected = null; draw(); };
+number.onchange = () => {
+  if (number.value && number.validity.valid) limit.value = number.value;
+  selected = null;
+  draw();
+};
+$('reset').onclick = reset;
+reset();
+$('live').hidden = false;
+$('baseline').hidden = false;
+})();
+</script></body></html>

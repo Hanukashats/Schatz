@@ -3,7 +3,7 @@ name: native-operator-interaction
 description: Generate interactive, animated explanations of complex ideas and agent work through evidence-linked reports, causal diagrams, bounded analogies and offline infographics and illustrated step-by-step explanations. Use for understandable project reports, technical explanations, decision comparisons, handoffs and requested explanatory videos. Keep simple status answers short; this is not an agent controller or an instruction to generate HTML for every reply.
 license: MIT
 metadata:
-  version: "1.6.0"
+  version: "2.0.0"
 ---
 
 # Native Operator Interaction
@@ -11,6 +11,10 @@ metadata:
 Help the reader understand what is happening, why it matters and what they can do next. Optimize for accurate understanding and appropriate human control, not the appearance of certainty. Follow the current user's language and the host's instructions.
 
 ## Studio · live models first
+
+- Compare area counts over time, rates per population and a travel threshold with [region](references/region.md). Require actual observations for each named period. Use the short teaching call only for an explicitly illustrative example. For a route use the atlas instead.
+- Inspect a local binary STL or a compatible GLB in [shape](references/shape.md). Return the rendered viewer; the reader picks the source files in the browser. Do not equate a skeleton in bind pose with animated motion.
+- For two rates, name both denominators. See [the inspection camera](references/quality.md), a second input for `linked`, not a separate renderer. Recalculate a boundary and a no-result case; never show an earlier answer as current. A manual step and a text equivalent must remain usable without a local voice.
 
 For decisions on goals, marketing and experiments consult [methods](references/methods.md). Use [linked](references/linked.md) for user-defined dependencies, targets, guardrails and optional geographic sites. Verify the base, a counterexample and reset; check mobile output. For teaching only, use model attention, mix, strategy or methods. Never replace real observations with demo data.
 
@@ -25,14 +29,14 @@ For complex explanations, comparisons and reports, **deliver a visual, not an of
 1. Mechanism → draw labelled states with arrows. Use the 3Blue1Brown-inspired sequence: ask for a prediction, show an object, change one thing, reveal the consequence, then name the rule. Include a small explanatory drawing for a physical or spatial relationship.
 2. New abstraction → 3-White/1-Gray: start from three familiar facts, introduce one new idea, then check it with a counterexample. Do not invent facts to fill slots.
 3. Comparable measurements → chart actual quantities with units, zero baseline for bars and a source. For time trends prefer a line with real time intervals. No numbers? Draw a process, not fake bars. See [visual guide](references/visual.md) for Microsoft Power BI design principles.
-4. If local execution is allowed, adapt [input](assets/queue.txt) to the actual question and run `python3 scripts/render.py < input.json > report.html` from this skill directory using fresh paths. Deliver the generated file, not just code or a local path. Without Python, draw inline using SVG or labelled text arrows. Never pass off the demo as user evidence.
+4. If local execution is allowed, adapt [input](assets/queue.json) to the actual question and run `python3 scripts/render.py < input.json > report.html` from this skill directory using fresh paths. Deliver the generated file, not just code or a local path. Without Python, draw inline using SVG or labelled text arrows. Never pass off the demo as user evidence.
 5. Check the delivered view: labels readable on a phone, graphic matches numbers, source and uncertainty visible. If files are blocked, put a compact diagram directly in chat. No hidden runtime or install is required.
 
 ## Required experience for complex explanations
 
 Do not wait for the user to request a visual. Deliver a compact answer plus a working experiment when files are allowed. First read [the playbook](references/visual.md). Map a familiar story to the real objects and name its breaking point. Ask one prediction without blocking the answer. Let the reader change one condition, observe the same objects and inspect the surprising transition. Reveal the rule in everyday words before notation. End with a different case and an actionable implication.
 
-For paired quantities use `lab` in [the input example](assets/garden.txt); render and test the actual values, not the sample. With no numbers, use an ordered scheme and `checks` to reveal consequences. With no HTML, show two labelled states and a worked what-if directly. Do not mix measured facts and simulation. Verify first, turning and last states. Never imply that a chart alone proves cause.
+For paired quantities use `lab` in [the input example](assets/garden.json); render and test the actual values, not the sample. With no numbers, use an ordered scheme and `checks` to reveal consequences. With no HTML, show two labelled states and a worked what-if directly. Do not mix measured facts and simulation. Verify first, turning and last states. Never imply that a chart alone proves cause.
 
 ## Boundaries
 
@@ -84,7 +88,7 @@ For progress updates, report only a meaningful change, its evidence and the next
 
 ## Release and license
 
-Version 1.6.0 adds linked experiments and includes [offline failover diagrams](references/relay.md) and includes a [local route atlas](references/atlas.md) with public-domain map data. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
+Version 2.0.0 includes step-by-step linked calculations, regional comparisons, local mesh inspection, [offline failover diagrams](references/relay.md) and a [local route atlas](references/atlas.md) with public-domain map data. Runtime compatibility and human benefit remain untested; no superiority is established. This skill is distributed under [MIT](LICENSE). Preserve that license when copying the folder.
 
 ## История с прогнозом — story
 Для одной партии одинаковых объектов и одного цикла с ограниченной вместимостью выбери story. Не моделируй этим непрерывный поток. Глава 1 спрашивает именно об остатке, 2 объясняет перенос, 3 предлагает найти границу. Пример и ограничения: [Сцены](references/scenes.md).

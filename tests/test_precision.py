@@ -23,7 +23,7 @@ class Precision(unittest.TestCase):
                         render(dict(model=model, **extra))
 
     def test_unknown_fields(self):
-        garden = json.loads((ROOT / 'assets/garden.txt').read_text())
+        garden = json.loads((ROOT / 'assets/garden.json').read_text())
         for spec in (garden, FIN, dict(model='orchard'), dict(stages=[['A', 1], ['B', 2]]),
                      dict(BASE, dimensions=[1, 2, 3]), dict(BASE, nodes=['A', 'B'], edges=[[0, 1]]),
                      dict(BASE, points=[['A', 0, 0, 'a'], ['B', 1, 1, 'b']])):

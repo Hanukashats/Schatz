@@ -1,14 +1,16 @@
 # Schatz
 
-**Schatz Studio 1.6 · Show what changes and why.**
+**Schatz Studio 2.0 · Show what changes and why.**
 
-[Галерея пяти опытов](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.6.0/schatz-gallery-160.html) · [Навык 1.6](https://github.com/Hanukashats/Schatz/releases/download/native-operator-interaction-v1.6.0/schatz-native-160.zip) · [16 методик](skills/native-operator-interaction/references/methods.md) · [Связанный расчёт](skills/native-operator-interaction/references/linked.md)
+[Build the gallery](docs/gallery.py) · [16 methods](skills/native-operator-interaction/references/methods.md) · [Linked calculations](skills/native-operator-interaction/references/linked.md) · [Regional data](skills/native-operator-interaction/references/region.md) · [3D viewer](skills/native-operator-interaction/references/shape.md) · [Video export](docs/MOVIE.md)
 
-Download the offline gallery (Russian): attention, marketing mix, capacity and profit, AI failover costs and method selection. Build with `python3 -IB docs/gallery.py > gallery.html`.
+A camera detected 95 of 100 defects, but only 95 of its 590 alerts were correct. Change the defect rate in the [inspection lesson](skills/native-operator-interaction/references/quality.md). Other lessons explore attention, misleading averages, capacity, service coverage and the cost of dropping an AI backup site.
+
+From the collection root run `python3 -IB docs/gallery.py > gallery.html`. Open the new file in a browser. All eight Russian-language lessons work offline with illustrative data. Following source links requires a connection.
 
 ![Schatz Studio](docs/preview.jpg)
 
-[Студия моделей · 1.6.0](skills/native-operator-interaction/references/studio.md)
+[Студия моделей · 2.0.0](skills/native-operator-interaction/references/studio.md)
 
 **Practical tools for AI agents. Run locally, inspect the source, keep the results.**
 
@@ -20,7 +22,7 @@ Download the offline gallery (Russian): attention, marketing mix, capacity and p
 
 [Interactive experiment: two gardens](skills/native-operator-interaction/assets/garden.html)
 
-> **1.6.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
+> **2.0.0 · Visual explanations.** [Queue demo](skills/native-operator-interaction/assets/queue.html) · [Renderer](skills/native-operator-interaction/references/visual.md)
 
 [Repository](https://github.com/Hanukashats/Schatz) · [Historical v0.2.0](https://github.com/Hanukashats/Schatz/releases/tag/native-operator-interaction-v0.2.0) · [What we tested](docs/VERIFICATION.md)
 
@@ -56,7 +58,7 @@ The file uses HTML, CSS, SVG, and a small inline script. It has no library depen
 
 ## Install one skill
 
-1. Use the supplied Studio 1.6.0 package, including scripts, references and assets. Check its version before copying.
+1. Use the supplied Studio 2.0.0 package, including scripts, references and assets. Check its version before copying.
 2. Inspect the files, including active HTML, before loading them.
 3. Copy the entire `skills/native-operator-interaction` folder—including `LICENSE`, `references/`, and `assets/`—into **one** project discovery directory below. Preserve an existing installation; cancel rather than merge or overwrite it.
 4. Confirm actual skill loading in your client, then try a harmless synthetic request.
@@ -86,7 +88,7 @@ For a report, explicitly request one offline HTML file and supply only informati
 | [Provenance](docs/PROVENANCE.md) | Authorship, reuse boundaries, and licensing |
 | [Static checks](tests/test_package.py) | Metadata, local links, package boundaries, and HTML structure |
 
-Run the dependency-free static checks from the extracted collection root with Python 3.9 or newer: `python3 -B -m unittest discover -s tests -v`. They do not execute the HTML or test an agent client.
+Run `python3 -B -m unittest discover -s tests -v` from the collection root. For full coverage use Python 3.10+, Node.js for the mesh decoder, Pillow and DejaVu Sans for video frames. Check for skipped tests. Browser interaction and agent installation are separate checks.
 
 ## Evidence before claims
 

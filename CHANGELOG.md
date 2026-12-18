@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 — Offline studio
+
+- Eight linked lessons, including a new camera inspection case with different denominators. Trace changed inputs, inspect the math and test both decision boundaries. Invalid states no longer show an earlier result or save as valid.
+- Compare counts and rates for your own regions and periods on one scale per metric. Select a location from the map or the list.
+- Explore a local STL assembly or a supported GLB, including joint overlays in bind pose. No animation playback or mesh upload.
+- Export horizontal and vertical linked videos with timed captions, optionally using local WAV files. The collection includes the exporter; the portable skill needs no video dependencies.
+- Migration: the two JSON example files under `assets/` now use `.json` instead of `.txt`. Existing renderer input remains valid.
+
+## 1.7.0 — Local development milestone
+
+Linked dependency playback and bounded guardrail sweeps, included in 2.0.0.
+
 ## 1.6.0 — Linked experiments
 
 Five offline lessons, 16 approaches, a bounded calculation graph with map and history, stricter input checks and exact finance controls. Includes 1.2–1.5.

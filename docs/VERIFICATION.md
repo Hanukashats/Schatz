@@ -1,4 +1,17 @@
-# Verification scope — v0.2.0
+# Verification scope — Studio 2.0.0
+
+The following checks refer to the local build, not a production deployment or a human learning study.
+
+- From the collection root run `python3 -B -m unittest discover -s tests -v`. For the complete set of 74 tests use Python 3.10+, Node.js, Pillow and DejaVu Sans. Check for skipped tests when reproducing elsewhere.
+- Build the [gallery](gallery.py) with `python3 -IB docs/gallery.py > gallery.html`. In an offline Chromium 154 context, all eight experiences opened and returned focus to their cards. Across 12 documents, 305 assertions covered interaction, layout at 320–1280 CSS pixels, print output and a separate no-script text check. No unexpected requests or browser errors were observed. These are not physical-device or screen-reader tests.
+- [Regional data](../skills/native-operator-interaction/references/region.md): four datasets, 404 states compared against a separate calculation, 324 observations available without scripts. These counts describe a different test, not additional interface assertions. Check that selecting a town works both from the map and from the list.
+- [Inspection data](../skills/native-operator-interaction/references/quality.md): compare 95 of 590 signals with 95 of 100 defects, then try zero signals. An undefined rate must not leave the old result visible. A threshold of 95.000001 is not satisfied by 95.
+- [Geometry](../skills/native-operator-interaction/references/shape.md): two 140-triangle rigid exports and two GLB files with 2 and 31 joints opened locally. Selection and rotation changed the drawing. No animation playback is implied. The external test exports are not shipped with the skill.
+- [Movie](MOVIE.md): five synthetic scenarios, both orientations, 873 frames each at 20 fps. Timing is approximate by phrase, not word alignment. Check captions and spoken content separately from container metadata. The browser voice button needs a local Russian voice; the test browser used the text fallback.
+
+Client discovery, formal installation approval, publication, accessibility certification and comparative human effectiveness are separate from these checks.
+
+## Historical scope — v0.2.0
 
 [Overview](../README.md) · [Research limits](RESEARCH.md)
 

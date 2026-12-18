@@ -9,7 +9,7 @@ render = runpy.run_path(str(skill / 'scripts/render.py'))['render']
 
 class Visual(unittest.TestCase):
     def setUp(self):
-        self.d = json.loads((skill / 'assets/queue.txt').read_text())
+        self.d = json.loads((skill / 'assets/queue.json').read_text())
 
     def test_artifact(self):
         html = render(self.d)
@@ -38,7 +38,7 @@ class Visual(unittest.TestCase):
                 render(self.d)
 
     def test_lab(self):
-        d = json.loads((skill / 'assets/garden.txt').read_text())
+        d = json.loads((skill / 'assets/garden.json').read_text())
         self.assertEqual(render(d).strip(), (skill / 'assets/garden.html').read_text().strip())
         d['lab']['frames'][1][3] = '</script><img src=x>'
         self.assertNotIn('<img src=x>', render(d))

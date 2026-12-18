@@ -3,22 +3,37 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>@@title@@</title>
 <style>
+#stage{display:block;width:100%;max-width:560px;margin:12px auto;background:#102d38;border-radius:12px}
+#camera{transition:transform .55s ease}#camera text{font:bold 13px system-ui;fill:white;text-anchor:middle}
+#camera .flow{stroke-dasharray:6 4;animation:travel 1.4s linear}
+@keyframes travel{to{stroke-dashoffset:-40}}
+#fractions{margin:14px 0;padding:12px 0 2px;border-top:1px solid #719a94}#fractions small{margin:0 0 6px;color:#e0f6ef}#fractions i{display:block;background:repeating-linear-gradient(45deg,#456668 0 3px,#31575a 3px 6px);height:10px;margin-bottom:12px;border-radius:4px;overflow:hidden}#fractions i span{display:block;background:#ffdd9e;height:100%;transition:width .4s ease}#fractions [data-rate]{font-variant-numeric:tabular-nums}#fractions [data-rate]:last-child i span{background:#9eead4}
+#switchCase{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;width:100%;padding:11px 14px;gap:4px 10px;background:#1a5050;border:1px solid #82b8ab;color:#fff4d8}#switchCase:hover{background:#236261}#switchCase span:last-child{grid-column:1/-1;color:#c1efe2;font-size:15px}#switchCase span:first-child{font-weight:bold}
+#director :focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.scene{display:grid;grid-template-columns:1fr 1.1fr;background:#102d38;border-radius:16px;align-items:center;padding:0 10px;gap:8px;margin:14px 0}.scene #screen{margin:0}.scene #stage{overflow:hidden}@media(max-width:820px){.scene{display:block;padding:4px}.scene #stage{max-height:150px;margin:6px auto 0}.scene #screen{padding:12px}}
+#director [hidden]{display:none}#director{overflow-wrap:anywhere}
+#screen .meter{height:12px;position:relative;background:#34515b;margin:4px 0 10px;padding:0;border:none}
+.meter i,.meter em{position:absolute;height:100%;background:#ffda90}.meter em{width:2px;background:white}
+.meter i{animation:grow .6s ease-out}@keyframes grow{from{transform:scaleX(0)}}
 *{box-sizing:border-box;min-width:0}body{--paper:#f4f3ec;--ink:#172e32;--pane:#fffef9;--line:#c1ceca;--green:#006756;--warn:#ac4119;--land:#cfdecb;--water:#74acbc;margin:0 auto;max-width:1260px;padding:clamp(12px,3vw,42px);background:var(--paper);color:var(--ink);font:17px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}body.night{--paper:#0e2024;--ink:#eef3eb;--pane:#162f32;--line:#4c686b;--green:#88eed1;--warn:#ffab83;--land:#3e645d;--water:#244659;color-scheme:dark}small,footer{font-size:14px}small{display:block}footer,.tools,nav,.actions,.switch,.metric{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools,footer,.metric{justify-content:space-between}.tools{margin-bottom:20px}button,input,select,textarea{font:inherit;color:inherit;max-width:100%;border:1px solid var(--line);background:var(--pane);border-radius:8px;padding:9px 13px}button,select,summary{cursor:pointer;min-height:44px}button[aria-pressed=true],button:hover{background:var(--ink);color:var(--pane)}:focus-visible{outline:3px solid #e89b36;outline-offset:3px}input[type=range]{width:100%;height:34px;padding:0;accent-color:var(--green)}input[type=number]{width:8em;text-align:right}input:invalid{border:2px solid var(--warn)}label{display:block}h1,h2,p{margin:0 0 .65em}h1{font:normal clamp(32px,4.2vw,58px)/1.07 Georgia;letter-spacing:-.032em}h2{font-size:clamp(21px,2.4vw,30px);line-height:1.16;letter-spacing:-.03em}strong,a,.tag{color:var(--green)}.tag{font:bold 12px/1.5 monospace;letter-spacing:.11em}.bad{color:var(--warn)}.banner{background:#123a3c;color:#f9f4e3;display:grid;grid-template-columns:1.25fr 1fr;gap:22px;padding:clamp(18px,3vw,38px);border-radius:18px;align-items:center}.banner p{color:#d2eee9}.banner .tag{color:#93e5cb}.banner b{display:block;font:normal clamp(29px,3.8vw,52px)/1.25 Georgia;color:#ffdd9e}.banner small{margin-top:5px}.banner .bad{color:#ffb394}#ruling{font-size:19px;border-top:1px solid #719a94;padding-top:12px;margin:12px 0 0}main{display:flex;flex-direction:column;gap:16px;margin-top:16px}nav{border-bottom:1px solid var(--line);padding-bottom:14px}section,details{padding:clamp(14px,2.5vw,28px);background:var(--pane);border:1px solid var(--line);border-radius:14px}.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}.actions{margin:16px 0}.metric{border-top:1px solid var(--line);padding-top:12px}.metric label{flex:1 1 124px}.row{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.row strong{text-align:right;max-width:14em}.row small{grid-column:2/-1}.row svg{width:32px;height:32px;stroke:var(--green);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.row.change{animation:mark .65s ease-out both}@keyframes mark{from{background:#dcab5244}to{background:transparent}}#atlas{display:block;margin:auto;width:min(100%,365px);background:var(--water);border-radius:12px}#atlas circle{transition:r .5s ease}#atlas text{font:bold 58px system-ui;paint-order:stroke;stroke:#102e33;stroke-width:12;fill:white}.bar{height:11px;width:100%;background:var(--paper);margin:6px 0 14px}.bar i{display:block;background:var(--green);height:100%;transition:width .45s}#timeline{width:100%;max-height:210px;color:var(--green)}summary{font-weight:bold}table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}th,td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right}th:first-child{text-align:left}textarea{width:100%;margin:12px 0;font:14px monospace}#message{font-weight:bold}#warn:not(:empty){border:2px solid var(--warn);padding:10px}#facts{padding:12px 0;border-top:1px solid var(--line)}[hidden]{display:none!important}body[data-mode=manager] #compare{order:-1}body[data-mode=engineer] #engine{order:-1}body[data-mode=student] #intro{order:-1}body[data-mode=student]:not(.revealed) .banner #score{visibility:hidden;height:0}body[data-mode=student]:not(.revealed) main>:not(nav):not(#intro){display:none}body[data-mode=student]:not(.revealed) .banner{grid-template-columns:1fr}
 @media(max-width:730px){.banner{grid-template-columns:1fr;gap:10px}.row{grid-template-columns:28px 1fr;gap:5px}.row strong{grid-column:2;text-align:left}.row svg{width:25px}table{font-size:14px}.tools select{width:100%}.tools label{flex:1 1 170px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media print{body,body.night{--ink:#111;--paper:#fff;--pane:#fff;--green:#005954;--warn:#942f00;--line:#aaa;color-scheme:light}button,nav,.tools,input,#store,footer{display:none!important}section,.banner{break-inside:avoid}*{print-color-adjust:exact}details::details-content{content-visibility:visible}}
-@media(max-width:600px){nav,.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button,.actions button{padding:10px 4px;font-size:15px}.actions button:first-child{grid-column:1/-1}}#screen{background:#102d38;color:#edfaff;padding:5%;border-radius:16px;margin-top:16px}#screen b{display:block;color:#ffda90;font:clamp(23px,4vw,48px) Georgia;margin:12px 0}#bands{display:flex;height:30px;gap:1px;margin:12px 0}#bands i{background:repeating-linear-gradient(45deg,#923717 0 4px,#c56943 4px 8px)}#bands i.pass{background:#078574}#bands i.hole{background:#888}#director p{margin:12px 0}#director select{display:block;width:100%}#director label{flex:1 1 190px}#director button{padding:9px}#screen div{border-top:1px solid #61888b;padding-top:10px}</style></head>
+@media screen and (max-width:560px){thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}table,tbody,tr,th{display:block;width:100%}tbody tr{border-top:2px solid var(--line);margin:10px 0}tbody td{display:grid;grid-template-columns:1.55fr 1fr;gap:8px}tbody td:before{content:attr(data-label);text-align:left;color:var(--ink)}}
+@media(max-width:600px){nav,.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button,.actions button{padding:10px 4px;font-size:15px}.actions button:first-child{grid-column:1/-1}}#screen{background:#102d38;color:#edfaff;padding:clamp(16px,2.4vw,32px);border-radius:16px;margin-top:16px}#screen b{display:block;color:#ffda90;font:clamp(23px,4vw,48px) Georgia;margin:12px 0}#bands{display:flex;height:30px;gap:1px;margin:12px 0}#bands i{background:repeating-linear-gradient(45deg,#923717 0 4px,#c56943 4px 8px)}#bands i.pass{background:#078574}#bands i.hole{background:#888}#director p{margin:12px 0}#director select{display:block;width:100%}#director label{flex:1 1 190px}#director button{padding:9px}#screen div{border-top:1px solid #61888b;padding-top:10px}</style></head>
 <body data-spec="@@payload@@" data-pos="@@positions@@" data-sign="@@signature@@">
 <noscript><style>main,.tools,.banner{display:none}</style><h1>@@title@@</h1><p>@@source@@</p>@@fallback@@<p>@@limit@@</p><p>Для пересчёта откройте страницу в браузере с поддержкой сценариев.</p></noscript>
 <div class="tools"><label>Объяснить для <select id="mode"><option value="reader">новичка</option><option value="manager">руководителя</option><option value="engineer">инженера</option><option value="student">ученика</option></select></label><div class="switch"><button id="theme" aria-pressed="false">Тёмная тема</button><button id="reset">Сбросить</button></div></div>
-<div class="banner"><div><div class="tag">СВЯЗАННЫЙ ЭКСПЕРИМЕНТ</div><h1>@@title@@</h1><p>@@question@@</p><small>@@source@@</small></div><div id="score" aria-live="polite"><div class="tag" id="scene"></div><b id="result"></b><div id="delta"></div><small id="target"></small><small id="guard"></small><p id="ruling"></p></div></div>
-<main><nav id="chapters" aria-label="Шаги разбора"><button data-to="intro">1 · Гипотеза</button><button data-to="experiment">2 · Условия</button><button data-to="engine">3 · Механизм</button><button data-to="compare">4 · Решение</button></nav>
+<div class="banner"><div><div class="tag">СВЯЗАННЫЙ ЭКСПЕРИМЕНТ</div><h1>@@title@@</h1><p>@@question@@</p><small>@@source@@</small></div><div id="score" aria-live="polite"><div class="tag" id="scene"></div><b id="result"></b><div id="delta"></div><div id="fractions" hidden></div><small id="target"></small><small id="guard"></small><p id="ruling"></p><button id="switchCase" hidden></button></div></div>
+<main><nav id="chapters" aria-label="Шаги разбора"><button data-to="intro">1 · Гипотеза</button><button data-to="experiment">2 · Условия</button><button data-to="director">3 · По шагам</button><button data-to="engine">4 · Механизм</button><button data-to="compare">5 · Решение</button></nav>
 <section id="intro" tabindex="-1"><h2>Как это устроено</h2><p>@@analogy@@</p><p id="guess" hidden>Что произойдёт с главным показателем в первом сценарии по сравнению с базой? Выберите прогноз.</p><div id="answers" class="switch" hidden><button>Вырастет</button><button>Уменьшится</button><button>Не изменится</button></div><div id="feedback" role="status"></div><small>Границы модели: @@limit@@</small></section>
 <div id="warn" class="bad" role="alert"></div>
-<section id="director">
+<section id="director" tabindex="-1">
 <div class="tag">ПО ШАГАМ · ОТ УСЛОВИЯ К РЕШЕНИЮ</div>
-<h2>Почему меняется результат?</h2>
+<h2>Как получился итог?</h2>
 <div class="switch"><label>Проследить <select id="track"></select></label><button id="demo">Первый сценарий</button></div>
-<div id="screen" aria-live="polite"></div>
+<div class="scene"><svg id="stage" viewBox="0 0 320 116" aria-hidden="true"><defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#ffda90"/></marker></defs><g id="camera"></g></svg>
+<div id="screen" role="status" aria-atomic="true"></div></div>
+<button id="voice" disabled>Озвучить шаг</button> <small id="audioNote" role="status"></small>
 <input id="scrub" type="range" min="0" aria-label="Шаг расчёта">
 <div class="switch"><button id="prev">Назад</button><button id="play">Пуск</button><button id="next">Далее</button></div>
 <p>Шаги показывают порядок расчёта относительно базы, а не время событий. Независимые ветви могут меняться одновременно.</p>
@@ -34,7 +49,14 @@
 'use strict';
 const $=id=>document.getElementById(id),spec=JSON.parse(document.body.dataset.spec),pos=JSON.parse(document.body.dataset.pos),sign=document.body.dataset.sign;
 const {controls,nodes,views,goal,guard,scenarios,sites,history:observations}=spec;
-const meta=new Map([...controls,...nodes].map(row=>[row[0],row])),inputs=new Map(),num=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:4});
+const meta=new Map([...controls,...nodes].map(row=>[row[0],row])),inputs=new Map();
+function num(x){
+ const rounded=x.toLocaleString('ru-RU',{maximumFractionDigits:4});
+ return x===0?'0':Number(rounded.replace(/\s/g,'').replace(',','.'))===x?rounded:'≈ '+rounded;
+}
+const precise=x=>String(x).replace('.',',');
+function sameDisplay(a,b){return num(a).replace('≈ ','')===num(b).replace('≈ ','')}
+function pair(a,b){return a===b?num(a)+' (без изменений)':sameDisplay(a,b)?precise(a)+' → '+precise(b):num(a)+' → '+num(b)}
 const ops={add:(x,y)=>x+y,sub:(x,y)=>x-y,mul:(x,y)=>x*y,div:(x,y)=>x/y,min:Math.min,max:Math.max,floor:(x,y)=>Math.floor(x/y),pct:(x,y)=>100*x/y};
 const graphics={server:'M3 3H21V10H3ZM3 14H21V21H3ZM6 6H8M6 17H8',coin:'M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M8 15H13A4 4 0 0 0 13 7H10V18M8 12H13',building:'M3 22H21V8L12 3L3 8ZM9 22V15H15V22M7 10H8M16 10H17',target:'M12 3A9 9 0 1 0 21 12M12 7A5 5 0 1 0 17 12M12 12L22 2M17 2H22V7',person:'M12 3A4 4 0 1 0 12 11A4 4 0 1 0 12 3M4 21V19Q4 14 12 14T20 19V21',flow:'M2 5H8V11H2ZM16 13H22V19H16ZM9 8H12V16H15',alert:'M12 3L2 21H22ZM12 10V14M12 17V18',box:'M2 7L12 2L22 7V17L12 22L2 17ZM2 7L12 12L22 7M12 12V22',truck:'M2 6H14V17H2ZM14 10H19L22 14V17H14M7 17A2 2 0 1 0 7 21A2 2 0 1 0 7 17M18 17A2 2 0 1 0 18 21A2 2 0 1 0 18 17',document:'M5 2H14L20 8V22H5ZM14 2V8H20M8 12H17M8 16H17',tree:'M12 2L3 16H21ZM12 16V22',chart:'M2 2V22H22M5 16L10 10L14 12L21 5'};
 const base=Object.fromEntries(controls.map(([k,n,u,a,b,x])=>[k,x])),patches=[['База',{}],...scenarios];
@@ -44,25 +66,56 @@ function svg(p,tag,attrs){const el=document.createElementNS('http://www.w3.org/2
 function calculate(values){const s={...values};for(const [k,n,u,op,a,b] of nodes){const v=ops[op](s[a]??a,s[b]??b);if(!Number.isFinite(v)||Math.abs(v)>1e12)return null;s[k]=v}return s}
 const plans=patches.map(([title,values])=>[title,calculate({...base,...values})]),start=plans[0][1];
 const passes=([k,dir,target],v)=>dir==='>='? v>=target:v<=target;
-const rule=([k,op,t])=>meta.get(k)[1]+' '+(op==='>='?'≥':'≤')+' '+num(t)+' '+meta.get(k)[2];
-const delta=v=>v===0?'без изменений':(v>0?'+':'')+num(v);
-function formula(row,s){const [k,name,unit,op,a,b]=row,show=x=>typeof x==='number'?num(x):meta.get(x)[1]+' ('+num(s[x])+')';const sym={mul:'×',sub:'−',add:'+',div:'÷',floor:'÷',pct:'÷',max:';',min:';'};const prefix={min:'Меньшее из: ',max:'Большее из: ',floor:'Целая часть: '};return (prefix[op]||'')+show(a)+' '+sym[op]+' '+show(b)+(op==='pct'?' × 100':'')+' → '+num(s[k])+' '+unit}
+const exact=x=>num(x).startsWith('≈')?precise(x):num(x);
+const reading=(x,r)=>x!==r[2]&&sameDisplay(x,r[2])?precise(x):num(x);
+const rule=([k,op,t])=>meta.get(k)[1]+' '+(op==='>='?'≥':'≤')+' '+exact(t)+' '+meta.get(k)[2];
+const delta=v=>v===0?'без изменений':(v>0?'+':'')+(Math.abs(v)<.0001?precise(v):num(v));
+function formula(row,s){const [k,name,unit,op,a,b]=row,show=x=>typeof x==='number'?num(x):meta.get(x)[1]+' ('+num(s[x])+')';const sym={mul:'×',sub:'−',add:'+',div:'÷',floor:'÷',pct:'÷',max:';',min:';'};const prefix={min:'Меньшее из: ',max:'Большее из: ',floor:'Округление вниз: '};return (prefix[op]||'')+show(a)+' '+sym[op]+' '+show(b)+(op==='pct'?' × 100':'')+' → '+num(s[k])+' '+unit}
 function rows(id,keys,s){const box=$(id);box.replaceChildren();keys.forEach((k,i)=>{const row=meta.get(k),item=make(box,'div');item.className='row';item.dataset.node=k;item.dataset.value=s[k];if(previous&&previous[k]!==s[k]){item.classList.add('change');item.style.animationDelay=Math.min(i*45,500)+'ms'}const art=svg(item,'svg',{viewBox:'0 0 24 24','aria-hidden':true});svg(art,'path',{d:graphics[row[6]||'chart']});make(item,'span',row[1]);make(item,'strong',num(s[k])+' '+row[2]);make(item,'small',id==='math'?formula(row,s):'К базе: '+delta(s[k]-start[k])+(s[k]===start[k]?'':row[2]==='%'?' п. п.':' '+row[2]))})}
-function tableRow(id,name,a,b){const tr=make($(id),'tr');make(tr,'th',name).scope='row';make(tr,'td',num(a));make(tr,'td',num(b));const ok=passes(goal,a)&&passes(guard,b);make(tr,'td',ok?'Да':'Нет').className=ok?'':'bad'}
+function tableRow(id,name,a,b){
+ const tr=make($(id),'tr');make(tr,'th',name).scope='row';
+ const ok=passes(goal,a)&&passes(guard,b);
+ const heads=tr.closest('table').tHead.rows[0].cells;
+ [reading(a,goal),reading(b,guard),ok?'Да':'Нет'].forEach((value,i)=>{
+  const td=make(tr,'td',value);td.dataset.label=heads[i+1].textContent;if(i===2&&!ok)td.className='bad'
+ });
+}
 function plot(s){const c=$('timeline'),a=observations.map(r=>r[0]),v=s[goal[0]];c.replaceChildren();c.hidden=!a.length;if(!a.length){$('scale').textContent='Наблюдений нет.';return}const hi=Math.max(goal[2],v,...a),lo=Math.min(goal[2],v,...a),x=i=>20+i*340/Math.max(1,a.length-1),y=t=>hi===lo?75:134-114*(t-lo)/(hi-lo);for(const [t,col,dash] of [[goal[2],'var(--warn)','9 6'],[v,'var(--ink)','2 5']])svg(c,'path',{d:`M12 ${y(t)}H368`,stroke:col,'stroke-width':2,'stroke-dasharray':dash});svg(c,'polyline',{points:a.map((t,i)=>x(i)+','+y(t)).join(' '),fill:'none',stroke:'currentColor','stroke-width':3});a.forEach((t,i)=>svg(c,'circle',{cx:x(i),cy:y(t),r:4,fill:'currentColor'}));$('scale').textContent=`Шкала: ${num(lo)} … ${num(hi)} ${meta.get(goal[0])[2]}. Сплошная — наблюдения, штрихи — цель, точки — сценарий.`}
 if(sites)pos.forEach(([x,y],i)=>{const g=svg($('dots'),'g',{transform:`translate(${x} ${y})`});svg(g,'circle',{fill:'#08725a',opacity:'.83',stroke:'#fff','stroke-width':5});svg(g,'text',{'text-anchor':'middle',y:20}).textContent=i+1});
-function map(s){if(!sites)return;const max=Math.max(1,...sites.flatMap(r=>[s[r[3]],start[r[3]]]));$('places').replaceChildren();$('legend').textContent='Площадь круга — текущее значение. Шкала от 0 до '+num(max)+' '+meta.get(sites[0][3])[2]+' (максимум базы и сценария, не менее 1).';sites.forEach(([name,lat,lon,k],i)=>{const v=s[k];$('dots').children[i].firstChild.setAttribute('r',v>0?110*Math.sqrt(v/max):0);make($('places'),'strong',`${i+1} · ${name} · ${num(v)} ${meta.get(k)[2]}`);const bar=make($('places'),'div');bar.className='bar';make(bar,'i').style.width=100*v/max+'%'})}
-function paint(){const s=calculate(current),valid=s&&(!sites||sites.every(r=>s[r[3]]>=0));$('warn').textContent=valid?'':'Нет результата: проверьте деление на ноль, предел величины и знак показателей карты.';for(const id of ['score','engine','compare','region'])if($(id))$(id).hidden=!valid;
- pauseFilm();$('director').hidden=!valid;if(!valid){$('live').textContent='Расчёт недоступен. Измените настройки.';return}
+function map(s){if(!sites)return;const max=Math.max(1,...sites.flatMap(r=>[s[r[3]],...plans.map(([,v])=>v[r[3]])]));$('places').replaceChildren();$('legend').textContent='Площадь круга — текущее значение. Шкала от 0 до '+num(max)+' '+meta.get(sites[0][3])[2]+' (общий максимум готовых вариантов и текущего расчёта, не менее 1).';sites.forEach(([name,lat,lon,k],i)=>{const v=s[k];$('dots').children[i].firstChild.setAttribute('r',v>0?110*Math.sqrt(v/max):0);make($('places'),'strong',`${i+1} · ${name} · ${num(v)} ${meta.get(k)[2]}`);const bar=make($('places'),'div');bar.className='bar';make(bar,'i').style.width=100*v/max+'%'})}
+// The same numerator can answer two different questions. Only draw bounded
+// fractions with an explicit, positive denominator; never clip a ratio to fit.
+function showFractions(state){
+ const box=$('fractions'),parts=[];
+ for(const rule of [goal,guard]){
+  const [k]=rule, [,name,,op,a,b]=meta.get(k);
+  if(op!=='pct'||!meta.has(a)||!meta.has(b)||state[b]<=0||state[a]<0||state[a]>state[b])continue;
+  parts.push({k,name,a,b,rule});
+ }
+ box.replaceChildren();box.hidden=!parts.length;
+ for(const {k,name,a,b,rule} of parts){
+  const line=make(box,'div');line.dataset.rate=k;line.dataset.total=state[b];
+  make(line,'small',name+': '+num(state[a])+' из '+num(state[b])+' · '+reading(state[k],rule)+' %');
+  const bar=make(line,'i');bar.setAttribute('aria-hidden','true');make(bar,'span').style.width=state[k]+'%';
+ }
+}
+function paint(problem=''){const s=calculate(current),valid=!problem&&s&&(!sites||sites.every(r=>s[r[3]]>=0));$('save').disabled=!valid;$('warn').textContent=valid?'':problem||'Нет результата: проверьте деление на ноль, предел величины и знак показателей карты.';for(const id of ['score','engine','compare','region'])if($(id))$(id).hidden=!valid;
+ pauseFilm();$('director').hidden=!valid;if(!valid){$('message').textContent='';for(const el of $('presets').children)el.setAttribute('aria-pressed','false');$('live').textContent='Расчёт недоступен. Измените настройки.';return}
  const a=s[goal[0]],b=s[guard[0]],ok=passes(goal,a),safe=passes(guard,b);const choice=plans.findIndex(([,v])=>controls.every(([k])=>s[k]===v[k]));
- [...$('presets').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===choice));$('scene').textContent=choice<0?'СВОЙ ВАРИАНТ':plans[choice][0];$('result').textContent=num(a)+' '+meta.get(goal[0])[2];$('result').dataset.value=a;$('delta').textContent='К базе: '+delta(a-start[goal[0]])+(a===start[goal[0]]?'':meta.get(goal[0])[2]==='%'?' п. п.':' '+meta.get(goal[0])[2]);$('target').textContent='Цель: '+rule(goal)+' · '+(ok?'выполнена':'не выполнена');$('guard').textContent='Защита: '+rule(guard)+' · сейчас '+num(b)+' '+meta.get(guard[0])[2];$('ruling').textContent=!safe?'Стоп: нарушена защита.':ok?'Выполнены оба условия.':'Защита соблюдена, цель не достигнута.';$('ruling').className=safe&&ok?'':'bad';$('live').textContent=$('result').textContent+' · '+$('ruling').textContent;
+ [...$('presets').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===choice));$('scene').textContent=choice<0?'СВОЙ ВАРИАНТ':plans[choice][0];$('result').textContent=reading(a,goal)+' '+meta.get(goal[0])[2];$('result').dataset.value=a;showFractions(s);$('delta').textContent='К базе: '+delta(a-start[goal[0]])+(a===start[goal[0]]?'':meta.get(goal[0])[2]==='%'?' п. п.':' '+meta.get(goal[0])[2]);$('target').textContent='Цель: '+rule(goal)+' · '+(ok?'выполнена':'не выполнена');$('guard').textContent='Защита: '+rule(guard)+' · сейчас '+reading(b,guard)+' '+meta.get(guard[0])[2];$('ruling').textContent=!safe?'Стоп: нарушена защита.':ok?'Выполнены оба условия.':'Защита соблюдена, цель не достигнута.';$('ruling').className=safe&&ok?'':'bad';$('live').textContent=$('result').textContent+' · '+$('ruling').textContent;
+ if(scenarios.length){
+  const j=choice===0?1:0,[title,other]=plans[j],control=$('switchCase');
+  control.hidden=false;control.replaceChildren();make(control,'span',title);make(control,'span','Перейти →');
+  make(control,'span',reading(other[goal[0]],goal)+' '+meta.get(goal[0])[2]+' · '+meta.get(guard[0])[1]+': '+reading(other[guard[0]],guard)+' '+meta.get(guard[0])[2]);
+  control.onclick=()=>load(patches[j][1]);
+ }
  rows('views',views,s);rows('math',nodes.map(n=>n[0]),s);map(s);plot(s);$('cases').replaceChildren();for(const [title,r] of [...plans,['Сейчас',s]])tableRow('cases',title,r[goal[0]],r[guard[0]]);$('explain').textContent=rule(goal)+' · '+rule(guard);previous=s;direct(s)}
 function load(changes){current={...base,...changes};for(const [k,els] of inputs)for(const e of els)e.value=current[k];paint()}
-controls.forEach(([k,label,unit,min,max])=>{const box=make($('controls'),'div'),head=make(box,'div');head.className='metric';const name=label+' · '+unit;make(head,'label',name).htmlFor='n-'+k;const n=make(head,'input'),r=make(box,'input');inputs.set(k,[n,r]);for(const el of [n,r]){Object.assign(el,{id:(el===n?'n-':'r-')+k,type:el===n?'number':'range',min,max,step:1,required:true});el.setAttribute('aria-label',name);el.oninput=()=>{if(!el.validity.valid)return;current[k]=el.valueAsNumber;(el===n?r:n).value=current[k];paint()}}n.onblur=()=>n.value=current[k]});
+controls.forEach(([k,label,unit,min,max])=>{const box=make($('controls'),'div'),head=make(box,'div');head.className='metric';const name=label+' · '+unit;make(head,'label',name).htmlFor='n-'+k;const n=make(head,'input'),r=make(box,'input');inputs.set(k,[n,r]);for(const el of [n,r]){Object.assign(el,{id:(el===n?'n-':'r-')+k,type:el===n?'number':'range',min,max,step:1,required:true});el.setAttribute('aria-label',name);el.oninput=()=>{if(!el.validity.valid){paint('Введите целое число от '+num(min)+' до '+num(max)+' · '+name+'.');return}current[k]=el.valueAsNumber;(el===n?r:n).value=current[k];paint()}}n.onblur=()=>{if(!n.validity.valid){n.value=current[k];paint()}}});
 patches.forEach(([name,p],i)=>{const b=make($('presets'),'button',name);b.id='case'+i;b.onclick=()=>load(p)});
 for(const [k,r] of [['Goal',goal],['Guard',guard]])for(const prefix of ['c','h'])$(prefix+k).textContent=meta.get(r[0])[1]+', '+meta.get(r[0])[2];observations.forEach(([a,b],i)=>tableRow('history',i+1,a,b));
 function mode(){const m=$('mode').value,quiz=m==='student'&&scenarios.length>0;document.body.dataset.mode=m;document.body.classList.toggle('revealed',!quiz);$('guess').hidden=$('answers').hidden=!quiz;$('intro').hidden=['engineer','manager'].includes(m);$('formulas').open=m==='engineer';$('feedback').textContent='';$('guess').textContent=quiz?'Как изменится показатель «'+meta.get(goal[0])[1]+'» в варианте «'+scenarios[0][0]+'» относительно базы?':'';for(const b of $('chapters').children)b.hidden=b.dataset.to==='intro'&&$('intro').hidden||quiz&&b.dataset.to!=='intro'}
-[...$('answers').children].forEach((b,i)=>b.onclick=()=>{const v=plans[1][1][goal[0]]-start[goal[0]],correct=v>0?0:v<0?1:2;$('feedback').textContent=(correct===i?'Верно. ':'Проверим на числах. ')+num(start[goal[0]])+' → '+num(plans[1][1][goal[0]])+' '+meta.get(goal[0])[2]+'. '+spec.check;document.body.classList.add('revealed');for(const el of $('chapters').children)el.hidden=false;load(scenarios[0][1])});
+[...$('answers').children].forEach((b,i)=>b.onclick=()=>{const v=plans[1][1][goal[0]]-start[goal[0]],correct=v>0?0:v<0?1:2;$('feedback').textContent=(correct===i?'Верно. ':'Проверим на числах. ')+pair(start[goal[0]],plans[1][1][goal[0]])+' '+meta.get(goal[0])[2]+'. '+spec.check;document.body.classList.add('revealed');for(const el of $('chapters').children)el.hidden=false;load(scenarios[0][1])});
 $('mode').onchange=mode;$('theme').onclick=()=>$('theme').setAttribute('aria-pressed',document.body.classList.toggle('night'));$('reset').onclick=()=>{load({});mode();$('message').textContent=''};
 for(const b of $('chapters').children)b.onclick=()=>$(b.dataset.to).focus();
 $('save').onclick=()=>{$('snapshot').value=JSON.stringify([sign,controls.map(([k])=>current[k])]);$('snapshot').select();$('message').textContent='Строка готова к копированию.'};
@@ -71,14 +124,60 @@ let film=[],timer=null,frameState;
 for(const [k] of [goal,guard])make($('track'),'option',meta.get(k)[1]).value=k;
 for(const [k,n] of controls)make($('vary'),'option',n).value=k;
 $('vary').value=controls.reduce((a,b)=>a[4]-a[3]<=b[4]-b[3]?a:b)[0];
-function pauseFilm(){clearInterval(timer);timer=null;$('play').textContent='Пуск'}
+const synth=window.speechSynthesis;
+let localVoice,utterance;
+function voices(){
+ localVoice=window.SpeechSynthesisUtterance&&synth?.getVoices().find(v=>v.localService===true&&/^ru(-|$)/i.test(v.lang));
+ $('voice').disabled=!localVoice;
+ $('audioNote').textContent=localVoice?'Локально · '+localVoice.name:'Нет локального русского голоса. Доступен текст.';
+}
+synth?.addEventListener('voiceschanged',voices);voices();
+function silence(){if(utterance){utterance=null;synth.cancel();$('voice').textContent='Озвучить шаг'}}
+$('voice').onclick=()=>{
+ if(utterance)return silence();
+ pauseFilm();voices();if(!localVoice)return;
+ const u=utterance=new SpeechSynthesisUtterance($('screen').innerText);
+ u.voice=localVoice;u.lang=localVoice.lang;
+ u.onend=u.onerror=e=>{if(utterance===u){silence();if(e.type==='error')$('audioNote').textContent='Не удалось прочитать шаг.'}};
+ $('voice').textContent='Остановить речь';synth.speak(u);
+};
+function pauseFilm(){clearInterval(timer);timer=null;silence();$('play').textContent='Пуск'}
+function drawGraph(){
+ const g=$('camera');g.replaceChildren();
+ film.forEach((k,i)=>{
+  const row=meta.get(k),x=i*340;
+  function chip(cx,y,name,active){
+   svg(g,'rect',{x:cx-64,y:y-20,width:128,height:40,rx:9,fill:active?'#086359':'#274957',stroke:active?'#ffda90':'#91bcbc'});
+   const label=svg(g,'text',{x:cx,y:y+5});label.textContent=Array.from(name).length>19?Array.from(name).slice(0,18).join('')+'…':name;
+   if(label.getComputedTextLength()>118){label.setAttribute('textLength',118);label.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  }
+  const args=inputs.has(k)?['Ввод']:row.slice(4,6);
+  args.forEach((a,j)=>{
+   const y=args.length===1?58:28+j*60;
+   chip(x+72,y,meta.get(a)?.[1]??String(a),false);
+   svg(g,'path',{d:`M${x+136} ${y} L${x+182} 58`,stroke:'#ffda90','stroke-width':2,'marker-end':'url(#tip)',class:'edge'});
+  });
+  chip(x+248,58,row[1],true);
+ });
+}
 function showFrame(i){
- const k=film[i],row=meta.get(k),box=$('screen');box.replaceChildren();$('scrub').value=i;
- make(box,'small',`${i+1} / ${film.length} · ${row[1]}`);
- make(box,'b',`${num(start[k])} → ${num(frameState[k])} ${row[2]}`);
- make(box,'div',row.length===7?formula(row,frameState):'Исходное условие');
- if(i===film.length-1){pauseFilm();make(box,'p',$('ruling').textContent)}
- $('prev').disabled=!i;$('next').disabled=i===film.length-1;$('play').disabled=film.length<2;
+ silence();const k=film[i],row=meta.get(k),box=$('screen'),a=start[k],b=frameState[k];
+ const g=$('camera');g.style.transform=`translateX(${-340*i}px)`;
+ g.querySelectorAll('.edge').forEach(e=>e.classList.toggle('flow',+e.getAttribute('d').slice(1).split(' ')[0]===340*i+136));
+ box.replaceChildren();$('scrub').value=i;
+ const title=`${i+1} / ${film.length} · ${row[1]}`;
+ $('scrub').setAttribute('aria-valuetext',title);make(box,'small',title);
+ make(box,'b',pair(a,b)+' '+row[2]);
+ const lo=Math.min(a,b,0),span=Math.max(0,a,b)-lo||1;
+ for(const [name,v] of [['База',a],['Сейчас',b]]){
+  make(box,'small',name+': '+(a!==b&&sameDisplay(a,b)?precise(v):num(v))+' '+row[2]);
+  const bar=make(box,'div');bar.className='meter';bar.setAttribute('aria-hidden','true');
+  const fill=make(bar,'i');fill.style.left=100*(Math.min(v,0)-lo)/span+'%';fill.style.width=100*Math.abs(v)/span+'%';fill.style.transformOrigin=v<0?'right':'left';
+  make(bar,'em').style.left=`calc(${-100*lo/span}% - 1px)`;
+ }
+ make(box,'div',inputs.has(k)?(a===b?'Исходное условие':'Изменённое условие'):formula(row,frameState));
+ if(i===film.length-1){pauseFilm();make(box,'p',(a===b?'Итог выбранной ветви не изменился. ':'')+$('ruling').textContent)}
+ $('prev').disabled=!i;$('next').disabled=i===film.length-1;$('play').disabled=$('scrub').disabled=film.length<2;
 }
 function scanBand(){
  const [k,n,u,a,b]=meta.get($('vary').value),count=Math.min(201,b-a+1),bar=$('bands');bar.replaceChildren();let ranges=[],holes=0;
@@ -94,12 +193,15 @@ function scanBand(){
 }
 function direct(s){pauseFilm();frameState=s;const end=$('track').value,needed=new Set([end]);
  for(const [k,,,op,a,b] of [...nodes].reverse())if(needed.has(k))for(const x of [a,b])if(meta.has(x))needed.add(x);
- film=[...meta.keys()].filter(k=>needed.has(k)&&(s[k]!==start[k]||k===end));$('scrub').max=film.length-1;showFrame(0);scanBand()}
-$('demo').hidden=!scenarios.length;if(scenarios.length){$('demo').textContent=scenarios[0][0];$('demo').onclick=()=>load(scenarios[0][1])}
+ const selected=[...meta.keys()].filter(k=>needed.has(k));
+ // Keep dependencies in order but lead with the actual intervention.
+ const changed=k=>inputs.has(k)&&start[k]!==s[k];
+ film=[...selected.filter(changed),...selected.filter(k=>!changed(k))];drawGraph();$('scrub').max=film.length-1;showFrame(0);scanBand()}
+$('demo').hidden=!scenarios.length;if(scenarios.length){$('demo').textContent='Разобрать: '+scenarios[0][0];$('demo').onclick=()=>load(scenarios[0][1])}
 $('track').onchange=()=>direct(frameState);$('vary').onchange=scanBand;
 $('scrub').oninput=()=>{pauseFilm();showFrame(+$('scrub').value)};
 for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{pauseFilm();showFrame(+$('scrub').value+d)};
-$('play').onclick=()=>{if(timer)return pauseFilm();if($('next').disabled)showFrame(0);$('play').textContent='Пауза';timer=setInterval(()=>showFrame(+$('scrub').value+1),2600)};
+$('play').onclick=()=>{silence();if(timer)return pauseFilm();if($('next').disabled)showFrame(0);$('play').textContent='Пауза';timer=setInterval(()=>showFrame(+$('scrub').value+1),2600)};
 document.addEventListener('visibilitychange',pauseFilm);$('mode').addEventListener('change',pauseFilm);
 load({});mode();
 </script></body></html>
